@@ -51,21 +51,38 @@ npm run dev                   # http://localhost:5173
 ## Публикация
 
 ### 1. Сайт (PWA)
-`npm run build` → папку `dist/` залить на Vercel / Netlify / любой хостинг (нужна SPA-переадресация на `index.html`).
+Уже работает: https://restart-delta-six.vercel.app — Vercel сам пересобирает сайт при каждом push в `main` (переменные `VITE_SUPABASE_*` заданы в настройках проекта Vercel).
+Вручную: `npm run build` → папку `dist/` на любой хостинг (нужна SPA-переадресация на `index.html`, см. `vercel.json`).
 С сайта приложение можно «Установить на главный экран» на Android и iPhone.
 
-### 2. Google Play (можно с Windows)
-1. Аккаунт разработчика Google Play — $25 один раз.
-2. Установите Android Studio → `npm run android` (соберёт и откроет проект).
-3. Build → Generate Signed App Bundle → создайте keystore (**сохраните его и пароль навсегда**) → получите `.aab`.
-4. Play Console → создать приложение → загрузить `.aab`, заполнить описание, скриншоты, политику конфиденциальности (URL), анкету «Безопасность данных».
+### 2. Google Play (через Codemagic, без Android Studio)
+1. Аккаунт разработчика Google Play Console — $25 один раз.
+2. Один раз создайте **upload-ключ** (keytool спросит пароль и данные — придумайте сами):
+   ```powershell
+   keytool -genkeypair -v -storetype PKCS12 -keystore restart-upload.jks -alias restart -keyalg RSA -keysize 2048 -validity 10000
+   ```
+   Файл `restart-upload.jks` и пароль **сохраните навсегда** (без них нельзя выпускать обновления). В git его не кладите — `*.jks` уже в `.gitignore`.
+3. codemagic.io → войти через GitHub → Add application → репозиторий `ElPsy77/restart` → тип конфигурации **codemagic.yaml**. Работайте в личном аккаунте и не создавайте Team: 500 бесплатных минут в месяц на macOS M2 даются только личным аккаунтам. Обе сборки настроены на эту машину; на Linux бесплатных минут нет.
+4. Codemagic → codemagic.yaml settings → Code signing identities → **Android keystores** → загрузить `restart-upload.jks`, указать пароль, alias `restart`, **Reference name: `restart_keystore`**.
+5. Запустить workflow **Android → AAB** → скачать `.aab` из артефактов (шаг «Check signature» проверяет, что файл подписан).
+6. Play Console → создать приложение → Тестирование → **Закрытое тестирование** → загрузить `.aab`. Для новых личных аккаунтов Google требует закрытый тест (минимум 12 тестировщиков 14 дней подряд), только после этого открывается публикация для всех. Ещё нужны: описание, скриншоты, ссылка на политику конфиденциальности, анкета «Безопасность данных».
+
+Альтернатива: Android Studio → `npm run android` → Build → Generate Signed App Bundle.
 
 ### 3. App Store (без Mac — через Codemagic)
 1. Apple Developer Program — $99/год.
-2. Загрузите проект в GitHub.
-3. В App Store Connect создайте приложение с Bundle ID `kz.restart.app`, создайте API-ключ (Users and Access → Integrations).
-4. На codemagic.io подключите репозиторий, добавьте ключ App Store Connect как `restart_asc`, запустите workflow **iOS → TestFlight** (`codemagic.yaml`).
-5. Проверьте сборку в TestFlight → отправьте на ревью.
+2. developer.apple.com → Certificates, IDs & Profiles → **Identifiers** → «+» → App IDs → Bundle ID `kz.restart.app`.
+3. App Store Connect → Приложения → «+» → новое приложение с Bundle ID `kz.restart.app`. Имя в App Store должно быть уникальным — «Restart», скорее всего, занято (например: «Restart — Bilimdi brandke»).
+4. App Store Connect → Users and Access → Integrations → **App Store Connect API** → создать ключ с ролью App Manager → скачать `.p8` (дают только один раз), записать Issuer ID и Key ID.
+5. codemagic.io → войти через GitHub → Add application → репозиторий `ElPsy77/restart` → **codemagic.yaml** (если уже сделали для Android — пропустите).
+6. Codemagic → Settings → Integrations → **Developer Portal** → Manage keys → Add key: имя **`restart_asc`**, Issuer ID, Key ID, файл `.p8`.
+7. Codemagic → codemagic.yaml settings → Code signing identities:
+   - **iOS certificates** → Generate certificate → Apple Distribution;
+   - на developer.apple.com → **Profiles** → «+» → App Store Connect → App ID `kz.restart.app` → выбрать сертификат, созданный Codemagic;
+   - Codemagic → **iOS provisioning profiles** → Fetch profiles → выбрать этот профиль.
+8. Запустить workflow **iOS → TestFlight**. Сборка сама загрузится в TestFlight → проверить на iPhone → отправить на ревью.
+
+Номер сборки (CFBundleVersion / versionCode) берётся из номера сборки Codemagic автоматически.
 
 > Перед отправкой в сторы: замените тексты в `src/screens/Simple.tsx` (условия и политика) на настоящие и опубликуйте политику по публичному URL.
 

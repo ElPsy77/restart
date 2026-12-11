@@ -7,13 +7,18 @@ def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
+// Codemagic (android_signing: restart_keystore) передаёт ключ подписи через переменные CM_*.
+// Локально Android Studio подписывает сборку через Build → Generate Signed App Bundle.
+def cmKeystorePath = System.getenv("CM_KEYSTORE_PATH")
+
 android {
     namespace = "kz.restart.app"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
         applicationId "kz.restart.app"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
+        // Номер сборки Codemagic: в Google Play каждая загрузка должна иметь больший versionCode
+        versionCode = (System.getenv("BUILD_NUMBER") ?: "1").toInteger()
         versionName "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
@@ -22,10 +27,23 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    if (cmKeystorePath) {
+        signingConfigs {
+            release {
+                storeFile = file(cmKeystorePath)
+                storePassword = System.getenv("CM_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("CM_KEY_ALIAS")
+                keyPassword = System.getenv("CM_KEY_PASSWORD")
+            }
+        }
+    }
     buildTypes {
         release {
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (cmKeystorePath) {
+                signingConfig = signingConfigs.release
+            }
         }
     }
 }

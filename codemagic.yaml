@@ -1,7 +1,15 @@
-# Облачная сборка без Mac: https://codemagic.io (бесплатно 500 минут/мес на macOS M2)
-# Перед первым запуском в Codemagic UI:
-#  1. Teams → Integrations → App Store Connect: добавьте API-ключ, назовите "restart_asc"
-#  2. Для Android: Code signing identities → Android keystores: загрузите keystore с референсом "restart_keystore"
+# Облачная сборка без Mac: https://codemagic.io
+# Обе сборки идут на macOS M2: личному аккаунту даётся 500 бесплатных минут в месяц.
+# На Linux бесплатных минут нет, у Team-аккаунтов тоже — не создавайте Team.
+# Подготовка (подробно — README.md, раздел «Публикация»):
+#  iOS:
+#   1. Settings → Integrations → Developer Portal → Manage keys: добавить API-ключ App Store Connect с именем "restart_asc"
+#   2. codemagic.yaml settings → Code signing identities:
+#      iOS certificates → Generate certificate (Apple Distribution);
+#      iOS provisioning profiles → Fetch profiles (App Store-профиль для kz.restart.app)
+#   3. В App Store Connect должно существовать приложение с Bundle ID kz.restart.app
+#  Android:
+#   4. Code signing identities → Android keystores: загрузить upload-keystore, Reference name "restart_keystore"
 workflows:
   ios-release:
     name: iOS → TestFlight
@@ -28,8 +36,9 @@ workflows:
         script: xcode-project use-profiles
       - name: Build number
         script: |
-          cd ios/App
-          agvtool new-version -all $(($BUILD_NUMBER + 1))
+          # CFBundleVersion = $(CURRENT_PROJECT_VERSION) → номер сборки Codemagic
+          sed -i '' -E "s/CURRENT_PROJECT_VERSION = [0-9]+;/CURRENT_PROJECT_VERSION = $BUILD_NUMBER;/g" ios/App/App.xcodeproj/project.pbxproj
+          grep -q "CURRENT_PROJECT_VERSION = $BUILD_NUMBER;" ios/App/App.xcodeproj/project.pbxproj
       - name: Build IPA
         script: xcode-project build-ipa --project "ios/App/App.xcodeproj" --scheme "App"
     artifacts:
@@ -42,11 +51,13 @@ workflows:
   android-release:
     name: Android → AAB
     max_build_duration: 30
-    instance_type: linux_x2
+    # macOS, а не Linux: бесплатные минуты действуют только на macOS M2
+    instance_type: mac_mini_m2
     environment:
       android_signing:
         - restart_keystore
       node: 22
+      java: 21
     scripts:
       - name: Install
         script: npm ci
@@ -58,5 +69,9 @@ workflows:
         script: npx cap sync android
       - name: Build AAB
         script: cd android && chmod +x gradlew && ./gradlew bundleRelease
+      - name: Check signature
+        script: |
+          AAB=$(ls android/app/build/outputs/bundle/release/*.aab)
+          jarsigner -verify "$AAB" | grep -q "jar verified" || { echo "AAB не подписан — проверьте keystore restart_keystore"; exit 1; }
     artifacts:
       - android/app/build/outputs/**/*.aab
