@@ -1,0 +1,176 @@
+import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { BottomSheet, Navbar, Oyu, TopStats } from '../components/ui'
+import { IconCheck } from '../components/icons'
+import burgerIcon from '../assets/icons/burger.svg'
+import lessonBlue from '../assets/icons/lesson-blue.svg'
+import lessonYellow from '../assets/icons/lesson-yellow-active.svg'
+import playBlue from '../assets/icons/play-blue.svg'
+import playYellow from '../assets/icons/play-yellow.svg'
+import shadowEllipse from '../assets/img/shadow-ellipse.svg'
+import { useAuth } from '../lib/auth'
+import { getChapters, getProgress, getSubjects } from '../lib/api'
+import { CHARACTERS } from '../lib/characters'
+import type { Chapter, Lesson, LessonProgress, Subject } from '../lib/types'
+
+const SUBJECT_KEY = 'restart.subject'
+
+export default function Home() {
+  const { profile } = useAuth()
+  const navigate = useNavigate()
+  const [subjects, setSubjects] = useState<Subject[]>([])
+  const [subjectId, setSubjectId] = useState<number | null>(() => Number(localStorage.getItem(SUBJECT_KEY)) || null)
+  const [chapters, setChapters] = useState<Chapter[] | null>(null)
+  const [progress, setProgress] = useState<Map<number, LessonProgress>>(new Map())
+  const [picker, setPicker] = useState(false)
+  const [needVideo, setNeedVideo] = useState<Lesson | null>(null)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    getSubjects()
+      .then((s) => {
+        setSubjects(s)
+        setSubjectId((cur) => (cur && s.some((x) => x.id === cur) ? cur : (s[0]?.id ?? null)))
+      })
+      .catch(() => setError('Деректерді жүктеу мүмкін болмады'))
+    getProgress()
+      .then((p) => setProgress(new Map(p.map((x) => [x.lesson_id, x]))))
+      .catch(() => {})
+  }, [])
+
+  useEffect(() => {
+    if (!subjectId || !profile) return
+    localStorage.setItem(SUBJECT_KEY, String(subjectId))
+    setChapters(null)
+    getChapters(subjectId, profile.grade)
+      .then(setChapters)
+      .catch(() => setError('Деректерді жүктеу мүмкін болмады'))
+  }, [subjectId, profile])
+
+  if (!profile) return null
+  const subject = subjects.find((s) => s.id === subjectId)
+
+  // Урок открыт, если предыдущий в разделе пройден
+  const isUnlocked = (chapter: Chapter, idx: number) => idx === 0 || progress.get(chapter.lessons[idx - 1].id)?.completed
+
+  function openLesson(lesson: Lesson) {
+    if (!progress.get(lesson.id)?.video_watched) setNeedVideo(lesson)
+    else navigate(`/lesson/${lesson.id}`)
+  }
+
+  return (
+    <>
+      <div className="screen screen--tabs home">
+        <TopStats profile={profile} />
+
+        <button className="subject-bar" onClick={() => setPicker(true)}>
+          <img src={burgerIcon} alt="" width={32} height={30} />
+          <span>{subject?.title ?? '...'}</span>
+        </button>
+
+        {error && <p className="error-text">{error}</p>}
+        {!chapters && !error && <div className="loader" />}
+        {chapters?.length === 0 && <p className="hint">Бұл пән бойынша сабақтар әзірге жоқ</p>}
+
+        {chapters?.map((ch) => {
+          const yellow = ch.color === 'yellow'
+          const doneCount = ch.lessons.filter((l) => progress.get(l.id)?.completed).length
+          return (
+            <section key={ch.id} className="chapter">
+              <div className="chapter__info">
+                <p className="chapter__meta">
+                  Тарау {ch.number}, Тақырып {ch.topic_number}
+                </p>
+                <p className="chapter__title">{ch.title}</p>
+                <span className="chapter__count">
+                  {doneCount}/{ch.lessons.length}
+                </span>
+              </div>
+              <hr className="chapter__line" />
+              <div className={`banner banner--${ch.color}`}>
+                <Oyu variant="white" />
+                <div className={`banner__slogan ${yellow ? 'banner__slogan--right' : ''}`}>
+                  {ch.slogan.split(' ').map((w, i) => (
+                    <span key={i}>{w}</span>
+                  ))}
+                </div>
+                <div className={`banner__hero ${yellow ? 'banner__hero--left' : ''}`}>
+                  <img src={shadowEllipse} alt="" className="banner__shadow" />
+                  <img src={CHARACTERS[ch.character]} alt="" className="banner__img" />
+                </div>
+                <div className="banner__lessons">
+                  {ch.lessons.map((lesson, idx) => {
+                    const p = progress.get(lesson.id)
+                    const unlocked = isUnlocked(ch, idx)
+                    const current = unlocked && !p?.completed
+                    return (
+                      <button
+                        key={lesson.id}
+                        className={`lesson-btn ${unlocked ? '' : 'locked'} ${current ? 'current' : ''}`}
+                        disabled={!unlocked}
+                        onClick={() => openLesson(lesson)}
+                        aria-label={`Сабақ ${lesson.number}: ${lesson.title}`}
+                      >
+                        {current && !p?.video_watched ? (
+                          <span className="lesson-btn__play">
+                            <img src={yellow ? playYellow : playBlue} alt="" />
+                          </span>
+                        ) : (
+                          <img src={yellow ? lessonYellow : lessonBlue} alt="" />
+                        )}
+                        {p?.completed && (
+                          <span className="lesson-btn__done">
+                            <IconCheck size={12} strokeWidth={3} />
+                          </span>
+                        )}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            </section>
+          )
+        })}
+      </div>
+
+      <Navbar />
+
+      {picker && (
+        <>
+          <div className="sheet-backdrop" onClick={() => setPicker(false)} />
+          <div className="sheet sheet--white" role="dialog">
+            <p className="sheet__title">Пәнді таңдаңыз</p>
+            <div className="subject-list">
+              {subjects.map((s) => (
+                <button
+                  key={s.id}
+                  className={s.id === subjectId ? 'on' : ''}
+                  onClick={() => {
+                    setSubjectId(s.id)
+                    setPicker(false)
+                  }}
+                >
+                  {s.title}
+                </button>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
+
+      {needVideo && (
+        <BottomSheet
+          tone="yellow"
+          title="Ескерту!"
+          text="Алдымен видеосабақты көру керек"
+          onAction={() => navigate(`/lesson/${needVideo.id}/video`)}
+          footer={
+            <button className="sheet__close" onClick={() => setNeedVideo(null)}>
+              Кейінірек
+            </button>
+          }
+        />
+      )}
+    </>
+  )
+}

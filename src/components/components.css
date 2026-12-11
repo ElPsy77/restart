@@ -1,0 +1,233 @@
+@import '@fontsource/happy-monkey/400.css';
+
+/* ---------- Орнамент ---------- */
+.oyu {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.oyu img {
+  position: absolute;
+  width: 62%;
+  height: 150%;
+  max-width: none;
+  object-fit: fill;
+  transform: rotate(30deg);
+}
+
+/* ---------- Логотип ---------- */
+.logo {
+  position: relative;
+  border-radius: 50%;
+  overflow: hidden;
+  margin: 0 auto;
+  flex: none;
+}
+.logo__bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.logo__mark {
+  position: absolute;
+  left: 34.44%;
+  top: 24.44%;
+  width: 36.11%;
+  height: 52.22%;
+}
+
+.slogan {
+  position: relative;
+  margin: 18px auto 0;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  font-family: 'Happy Monkey', var(--font);
+  font-size: 27px;
+  background: linear-gradient(180deg, #0082ff, #104caa);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  white-space: nowrap;
+}
+.slogan__accent {
+  position: relative;
+}
+.slogan__accent img {
+  position: absolute;
+  left: -6px;
+  right: -6px;
+  top: -10px;
+  width: calc(100% + 12px);
+  height: 52px;
+}
+
+.field__eye {
+  color: var(--grey-80);
+  display: flex;
+}
+
+/* ---------- Нижнее меню ---------- */
+.navbar {
+  position: absolute;
+  z-index: 20;
+  left: 16px;
+  right: 16px;
+  bottom: calc(var(--safe-bottom) + 16px);
+  height: 56px;
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  background: var(--grey-20);
+  border-radius: 16px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+}
+.navbar__item {
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--grey-80);
+  transition: color 0.2s;
+}
+.navbar__item.active {
+  color: var(--blue);
+}
+
+/* ---------- Статистика ---------- */
+.stats {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pill {
+  height: 36px;
+  min-width: 56px;
+  padding: 4px 8px 4px 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: 30px;
+  background: var(--white);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  font-size: 12px;
+  font-weight: 500;
+}
+.pill--fixed {
+  width: 62px;
+  padding: 4px;
+}
+.pill__x {
+  color: var(--blue);
+  font-size: 14px;
+  font-weight: 800;
+}
+.bell {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--blue-40);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ---------- Bottom sheet ---------- */
+.sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  background: rgba(0, 0, 0, 0.3);
+  animation: fade 0.2s ease-out;
+}
+.sheet {
+  position: absolute;
+  z-index: 41;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 16px 16px calc(var(--safe-bottom) + 24px);
+  border-radius: 24px 24px 0 0;
+  overflow: hidden;
+  color: var(--white);
+  animation: slide-up 0.25s ease-out;
+}
+.sheet--green {
+  background: var(--green);
+}
+.sheet--red {
+  background: var(--red);
+}
+.sheet--yellow {
+  background: var(--yellow);
+}
+.sheet--blue {
+  background: var(--blue);
+}
+.sheet__head {
+  position: relative;
+  text-align: center;
+}
+.sheet__head--avatar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+}
+.sheet__avatar {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--white);
+  object-fit: cover;
+  object-position: top;
+}
+.sheet__title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+}
+.sheet__text {
+  margin: 8px 0 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+.sheet__btn {
+  margin-top: 24px;
+}
+.sheet--green .sheet__btn {
+  color: var(--green-dark);
+}
+.sheet--red .sheet__btn {
+  color: var(--red);
+}
+.sheet--yellow .sheet__btn {
+  color: var(--yellow);
+}
+.sheet--blue .sheet__btn {
+  color: var(--blue);
+}
+.sheet__footer {
+  position: relative;
+  margin-top: 8px;
+  font-size: 13px;
+  text-align: center;
+}
+
+@keyframes slide-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}

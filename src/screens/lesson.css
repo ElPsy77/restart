@@ -1,0 +1,372 @@
+/* ---------- Шапка задания ---------- */
+.task-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 8px;
+}
+.task-head__close {
+  color: var(--grey-80);
+  display: flex;
+}
+.task-head__title {
+  font-size: 16px;
+  font-weight: 600;
+}
+.task-head__bar {
+  flex: 1;
+  height: 16px;
+  border-radius: 16px;
+  background: #e6e6e6;
+  overflow: hidden;
+}
+.task-head__bar span {
+  display: block;
+  height: 100%;
+  border-radius: 16px;
+  background: var(--blue);
+  box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.12);
+  transition: width 0.3s;
+}
+.task-head__x {
+  color: var(--blue);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.task-prompt {
+  margin: 24px 0 0;
+  font-size: 22px;
+  font-weight: 700;
+}
+.task-question {
+  margin: 40px 0 0;
+  text-align: center;
+  font-size: 28px;
+  font-weight: 700;
+}
+.task-body {
+  margin-top: 40px;
+}
+
+/* ---------- Варианты ---------- */
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.option {
+  min-height: 47px;
+  padding: 10px;
+  border: 1px solid var(--input-border);
+  border-radius: var(--radius);
+  background: var(--white);
+  font-size: 20px;
+  font-weight: 600;
+  text-align: center;
+  transition: background 0.15s, border-color 0.15s;
+}
+.option:disabled {
+  cursor: default;
+}
+.option.selected {
+  background: var(--blue-light);
+  border-color: var(--blue);
+  color: var(--blue);
+  box-shadow: 0 3px 0 var(--blue-40);
+}
+.option.ok {
+  background: #d8f5df;
+  border-color: var(--green);
+  color: var(--green-dark);
+  box-shadow: 0 3px 0 var(--green);
+}
+.option.bad {
+  background: #ffd9d9;
+  border-color: var(--red);
+  color: var(--red);
+  box-shadow: 0 3px 0 var(--red);
+}
+
+.task-input {
+  width: 100%;
+  padding: 12px 4px;
+  border: none;
+  border-bottom: 2px solid var(--grey-60);
+  outline: none;
+  font-size: 20px;
+  font-weight: 600;
+}
+.task-input:focus {
+  border-color: var(--blue);
+}
+.task-input.ok {
+  border-color: var(--green);
+  color: var(--green-dark);
+}
+.task-input.bad {
+  border-color: var(--red);
+  color: var(--red);
+}
+
+/* ---------- Сопоставление ---------- */
+.match {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.match__col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.option--tile {
+  font-size: 18px;
+}
+.pair {
+  box-shadow: 0 3px 0 currentColor;
+}
+.pair--blue {
+  background: var(--blue-light);
+  border-color: var(--blue);
+  color: var(--blue);
+}
+.pair--yellow {
+  background: #fff1c9;
+  border-color: var(--yellow);
+  color: var(--yellow);
+}
+.pair--orange {
+  background: #ffd9c2;
+  border-color: var(--orange);
+  color: var(--orange);
+}
+.pair--pink {
+  background: #ffccf5;
+  border-color: #e91ec8;
+  color: #e91ec8;
+}
+
+.reset {
+  margin: 24px auto 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--grey-label);
+  font-size: 13px;
+}
+
+/* ---------- Составь слово ---------- */
+.letters__slots,
+.letters__bank {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.letters__line {
+  margin: 8px 8px 32px;
+  border: none;
+  border-top: 1px solid var(--grey-60);
+}
+.letter {
+  width: 46px;
+  height: 46px;
+  border-radius: var(--radius);
+  border: 1px solid var(--input-border);
+  background: var(--white);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  font-weight: 600;
+}
+.letters__slots .letter.empty {
+  border-color: transparent;
+}
+.letters__slots .letter.filled {
+  background: var(--blue-light);
+  border-color: var(--blue);
+  color: var(--blue);
+  box-shadow: 0 3px 0 var(--blue);
+}
+.letter.used {
+  background: var(--grey-20);
+  border-color: var(--grey-60);
+}
+.letters__slots .letter.ok {
+  background: #c8f0d2;
+  border-color: var(--green);
+  color: var(--green-dark);
+  box-shadow: 0 3px 0 var(--green);
+}
+.letters__slots .letter.bad {
+  background: #ff6b6b;
+  border-color: var(--red);
+  color: #8a0000;
+  box-shadow: 0 3px 0 #c40000;
+}
+
+/* ---------- Кнопки внизу ---------- */
+.btn--oyu > span {
+  position: relative;
+}
+.task-extra {
+  margin-top: 8px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border: 1px solid var(--yellow);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.task-extra button {
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--yellow);
+  font-size: 16px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.task-extra button + button {
+  border-left: 1px solid var(--yellow);
+}
+.task-extra button:disabled {
+  opacity: 0.5;
+}
+.task-extra__play {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--yellow);
+  color: var(--white);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ---------- Видео ---------- */
+.video {
+  margin-top: 24px;
+  aspect-ratio: 16 / 9;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--blue);
+}
+.video iframe,
+.video video {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.video__empty {
+  position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--white);
+  font-weight: 600;
+}
+.video__empty p {
+  position: relative;
+  margin: 0;
+}
+.video__play {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--white);
+  color: var(--blue);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ---------- Результат ---------- */
+.result {
+  color: var(--white);
+}
+.result--blue {
+  background: var(--blue);
+}
+.result--yellow {
+  background: var(--yellow);
+}
+.result--orange {
+  background: var(--orange);
+}
+.result__top {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 32px;
+}
+.result__ring {
+  position: relative;
+  width: 180px;
+  height: 180px;
+}
+.result__ring span {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 40px;
+  font-weight: 800;
+}
+.result__title {
+  margin: 20px 0 0;
+  font-size: 28px;
+  font-weight: 800;
+}
+.result__text {
+  margin: 8px 0 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+.result__hero {
+  margin-top: 12px;
+  height: 180px;
+  width: auto;
+}
+.result__card {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding: 16px 8px;
+  margin-bottom: 16px;
+  border-radius: 16px;
+  background: var(--white);
+  color: var(--text);
+}
+.result__stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+}
+.result__stat b {
+  font-size: 20px;
+}
+.result__pts {
+  height: 28px;
+  line-height: 28px;
+  color: var(--blue);
+}
+.result .btn--primary {
+  background: var(--white);
+  color: var(--blue);
+}
+.result--yellow .btn--primary {
+  color: var(--yellow);
+}
+.result--orange .btn--primary {
+  color: var(--orange);
+}

@@ -1,0 +1,67 @@
+import type { ReactNode } from 'react'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { AuthProvider, useAuth } from './lib/auth'
+import Login from './screens/Login'
+import Register from './screens/Register'
+import Forgot from './screens/Forgot'
+import Home from './screens/Home'
+import Lesson from './screens/Lesson'
+import Video from './screens/Video'
+import Result from './screens/Result'
+import Profile from './screens/Profile'
+import Leaderboard from './screens/Leaderboard'
+import Repeat from './screens/Repeat'
+import { Legal, News, Notifications } from './screens/Simple'
+import { Logo } from './components/ui'
+
+function Splash() {
+  return (
+    <div className="screen" style={{ justifyContent: 'center' }}>
+      <Logo size={140} />
+    </div>
+  )
+}
+
+function Private({ children }: { children: ReactNode }) {
+  const { session, profile, loading } = useAuth()
+  if (loading) return <Splash />
+  if (!session) return <Navigate to="/login" replace />
+  if (!profile) return <Splash />
+  return children
+}
+
+function Public({ children }: { children: ReactNode }) {
+  const { session, loading } = useAuth()
+  if (loading) return <Splash />
+  if (session) return <Navigate to="/" replace />
+  return children
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <BrowserRouter>
+        <div className="app">
+          <Routes>
+            <Route path="/login" element={<Public><Login /></Public>} />
+            <Route path="/register" element={<Public><Register /></Public>} />
+            <Route path="/forgot" element={<Forgot />} />
+            <Route path="/terms" element={<Legal kind="terms" />} />
+            <Route path="/privacy" element={<Legal kind="privacy" />} />
+
+            <Route path="/" element={<Private><Home /></Private>} />
+            <Route path="/repeat" element={<Private><Repeat /></Private>} />
+            <Route path="/news" element={<Private><News /></Private>} />
+            <Route path="/leaderboard" element={<Private><Leaderboard /></Private>} />
+            <Route path="/profile" element={<Private><Profile /></Private>} />
+            <Route path="/notifications" element={<Private><Notifications /></Private>} />
+            <Route path="/lesson/:id" element={<Private><Lesson /></Private>} />
+            <Route path="/lesson/:id/video" element={<Private><Video /></Private>} />
+            <Route path="/lesson/:id/result" element={<Private><Result /></Private>} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </div>
+      </BrowserRouter>
+    </AuthProvider>
+  )
+}

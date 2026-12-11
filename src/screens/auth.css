@@ -1,0 +1,163 @@
+.auth {
+  transition: background 0.3s;
+}
+.auth--yellow {
+  background: linear-gradient(180deg, #ffc430 0%, #ff9a1f 100%);
+}
+.auth--yellow .title,
+.auth--yellow .subtitle,
+.auth--yellow .link--blue {
+  color: var(--white);
+}
+.auth--yellow .dashes span {
+  background: rgba(255, 255, 255, 0.45);
+}
+.auth--yellow .dashes span.on {
+  background: var(--white);
+}
+
+.auth__brand {
+  margin-top: 24px;
+}
+.auth__form {
+  margin-top: 40px;
+  padding: 0 16px;
+}
+.auth__form--grade {
+  margin-top: 64px;
+}
+.auth__forgot {
+  display: block;
+  margin-top: 8px;
+  text-align: right;
+  font-size: 13px;
+  color: var(--grey-80);
+  text-decoration: none;
+}
+
+.btn--yellow {
+  background: var(--yellow-80);
+  color: var(--white);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.05);
+}
+
+/* Согласие */
+.agree {
+  margin-top: 16px;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--grey-label);
+  cursor: pointer;
+}
+.agree input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.agree__box {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--grey-80);
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--white);
+}
+.agree input:checked + .agree__box {
+  background: var(--blue);
+  border-color: var(--blue);
+}
+.agree a {
+  color: var(--blue);
+}
+
+/* Выбор роли */
+.roles {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  height: 400px;
+  margin-top: 8px;
+}
+.roles__item {
+  width: 50%;
+  display: flex;
+  justify-content: center;
+  transition: transform 0.25s, opacity 0.25s;
+}
+.roles__item img {
+  height: 400px;
+  width: auto;
+  object-fit: contain;
+}
+.roles__item.on {
+  transform: scale(1.18);
+  z-index: 1;
+}
+.roles__item.off {
+  opacity: 0.75;
+  transform: scale(0.95);
+}
+
+/* Выпадающий список класса */
+.select {
+  width: 100%;
+  text-align: left;
+  font-size: 13px;
+}
+.select span {
+  flex: 1;
+}
+.select .placeholder {
+  color: var(--grey-80);
+}
+.select__chev {
+  color: var(--grey-80);
+  transition: transform 0.2s;
+}
+.select__chev.up {
+  transform: rotate(180deg);
+}
+.select__list {
+  list-style: none;
+  margin: 0;
+  padding: 4px 8px;
+  max-height: 240px;
+  overflow-y: auto;
+  border: 1px solid var(--input-border);
+  border-radius: var(--radius);
+  background: var(--white);
+}
+.select__list li + li {
+  border-top: 1px solid var(--grey-20);
+}
+.select__list button {
+  width: 100%;
+  padding: 9px 0;
+  text-align: left;
+  font-size: 13px;
+}
+.select__list button.on {
+  color: var(--blue);
+  font-weight: 700;
+}
+.agree__link {
+  color: var(--blue);
+  text-decoration: underline;
+  font-size: inherit;
+}
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  padding: calc(var(--safe-top) + 16px) 16px 24px;
+  background: var(--white);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}

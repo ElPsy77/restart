@@ -1,0 +1,62 @@
+# Облачная сборка без Mac: https://codemagic.io (бесплатно 500 минут/мес на macOS M2)
+# Перед первым запуском в Codemagic UI:
+#  1. Teams → Integrations → App Store Connect: добавьте API-ключ, назовите "restart_asc"
+#  2. Для Android: Code signing identities → Android keystores: загрузите keystore с референсом "restart_keystore"
+workflows:
+  ios-release:
+    name: iOS → TestFlight
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: restart_asc
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: kz.restart.app
+      node: 22
+      xcode: latest
+    scripts:
+      - name: Install
+        script: npm ci
+      - name: Env
+        script: test -f .env || cp .env.example .env
+      - name: Build web
+        script: npm run build
+      - name: Capacitor sync
+        script: npx cap sync ios
+      - name: Signing
+        script: xcode-project use-profiles
+      - name: Build number
+        script: |
+          cd ios/App
+          agvtool new-version -all $(($BUILD_NUMBER + 1))
+      - name: Build IPA
+        script: xcode-project build-ipa --project "ios/App/App.xcodeproj" --scheme "App"
+    artifacts:
+      - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+
+  android-release:
+    name: Android → AAB
+    max_build_duration: 30
+    instance_type: linux_x2
+    environment:
+      android_signing:
+        - restart_keystore
+      node: 22
+    scripts:
+      - name: Install
+        script: npm ci
+      - name: Env
+        script: test -f .env || cp .env.example .env
+      - name: Build web
+        script: npm run build
+      - name: Capacitor sync
+        script: npx cap sync android
+      - name: Build AAB
+        script: cd android && chmod +x gradlew && ./gradlew bundleRelease
+    artifacts:
+      - android/app/build/outputs/**/*.aab
