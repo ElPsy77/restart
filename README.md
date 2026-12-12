@@ -1,7 +1,28 @@
 # Restart — Білімді брендке айналдыр
 
+![Restart](store/google-play/feature-graphic.png)
+
 Учебное приложение для школьников по дизайну из Figma (Restart ReDesign).
 Один код → **веб-приложение (PWA)**, **Android (Google Play)** и **iOS (App Store)**.
+
+**Попробовать:** https://restart-delta-six.vercel.app
+
+## Скриншоты
+
+<p align="center">
+  <img src="store/screenshots/iphone-6.9/01-home.png" width="190" alt="Главная: разделы и уроки">
+  <img src="store/screenshots/iphone-6.9/03-audio-task.png" width="190" alt="Задание с аудио">
+  <img src="store/screenshots/iphone-6.9/05-streak.png" width="190" alt="Поздравление со стриком">
+  <img src="store/screenshots/iphone-6.9/06-result.png" width="190" alt="Результат урока">
+</p>
+<p align="center">
+  <img src="store/screenshots/iphone-6.9/02-correct-answer.png" width="190" alt="Правильный ответ">
+  <img src="store/screenshots/iphone-6.9/04-match.png" width="190" alt="Сопоставление">
+  <img src="store/screenshots/iphone-6.9/07-leaderboard.png" width="190" alt="Рейтинг класса">
+  <img src="store/screenshots/iphone-6.9/08-repeat.png" width="190" alt="Повторение и траектория">
+</p>
+
+Скриншоты сделаны на демо-данных; пересобрать: `npm run screenshots`.
 
 | Слой | Технология |
 |---|---|
@@ -34,7 +55,7 @@ Copy-Item .env.example .env   # один раз: публичные ключи S
 npm run dev                   # http://localhost:5173
 ```
 
-`.env` не хранится в git; шаблон с публичными ключами — `.env.example` (данные защищены RLS). Демо-аккаунт для проверки: телефон `+7 (700) 000-00-01`, пароль не публикуется.
+`.env` не хранится в git; шаблон с публичными ключами — `.env.example` (данные защищены RLS). Демо-аккаунт для проверки: телефон `+7 (700) 000-00-01`, пароль не публикуется — он у владельца проекта. Для своих проверок можно зарегистрировать новый аккаунт.
 
 ## Контент
 
