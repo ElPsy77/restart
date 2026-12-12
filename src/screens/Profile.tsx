@@ -1,13 +1,19 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Navbar } from '../components/ui'
-import { IconArrowIn, IconArrowOut, IconClose, IconLogout, IconSend } from '../components/icons'
-import boyImg from '../assets/img/boy.webp'
-import girlImg from '../assets/img/girl.webp'
+import { ConfirmSheet, Field, Navbar, Oyu } from '../components/ui'
+import { IconArrowIn, IconArrowOut, IconChevronRight, IconClose, IconLogout, IconSend } from '../components/icons'
 import fireIcon from '../assets/icons/fire.svg'
 import coinIcon from '../assets/icons/coin.svg'
+import multiplierIcon from '../assets/icons/multiplier.svg'
+import giftIcon from '../assets/icons/gift.svg'
+import trashIcon from '../assets/icons/trash.svg'
+import instagramIcon from '../assets/icons/contact-instagram.svg'
+import telegramIcon from '../assets/icons/contact-telegram.svg'
+import phoneIcon from '../assets/icons/contact-phone.svg'
+import girlThumbs from '../assets/img/girl-thumbs.webp'
 import { useAuth } from '../lib/auth'
-import { deleteAccount, getTransactions, requestWithdraw, signOut, updateProfile } from '../lib/api'
+import { changePassword, deleteAccount, getTransactions, requestWithdraw, signOut, updateProfile } from '../lib/api'
+import { INSTAGRAM, PHONE, SUPPORT_EMAIL, TELEGRAM } from '../lib/contacts'
 import { formatPhone } from '../lib/phone'
 import type { Transaction } from '../lib/types'
 
@@ -19,13 +25,18 @@ const KIND_COLOR: Record<Transaction['kind'], string> = {
   streak: 'var(--orange)',
 }
 
+type Mode = 'main' | 'balance' | 'withdraw' | 'sent' | 'password'
+
 export default function Profile() {
   const { profile, refreshProfile } = useAuth()
   const navigate = useNavigate()
   const [tx, setTx] = useState<Transaction[]>([])
-  const [mode, setMode] = useState<'main' | 'balance' | 'withdraw'>('main')
+  const [mode, setMode] = useState<Mode>('main')
   const [amount, setAmount] = useState('')
+  const [sentAmount, setSentAmount] = useState(0)
   const [msg, setMsg] = useState('')
+  const [confirm, setConfirm] = useState<'logout' | 'delete' | null>(null)
+  const [busy, setBusy] = useState(false)
 
   useEffect(() => {
     getTransactions().then(setTx).catch(() => {})
@@ -41,17 +52,68 @@ export default function Profile() {
   }
 
   async function sendWithdraw() {
-    const n = Number(amount.replace(',', '.'))
+    const n = Number(amount.replace(/\s/g, '').replace(',', '.'))
+    if (!(n > 0)) return setMsg('Соманы дұрыс енгізіңіз')
+    if (n > profile!.balance) return setMsg('Шотыңыздағы сома жеткіліксіз')
+    setBusy(true)
     try {
       await requestWithdraw(n)
-      setMsg('Өтінім жіберілді ✅')
+      setSentAmount(n)
       setAmount('')
+      setMsg('')
+      setMode('sent')
     } catch {
-      setMsg('Сома қате немесе баланс жеткіліксіз')
+      setMsg('Өтінімді жіберу мүмкін болмады. Қайталап көріңіз.')
+    } finally {
+      setBusy(false)
     }
   }
 
+  async function logout() {
+    await signOut()
+    navigate('/login', { replace: true })
+  }
+
+  async function removeAccount() {
+    setBusy(true)
+    try {
+      await deleteAccount()
+      navigate('/login', { replace: true })
+    } catch {
+      setBusy(false)
+      setConfirm(null)
+      window.alert('Аккаунтты жою мүмкін болмады. Кейінірек қайталап көріңіз.')
+    }
+  }
+
+  /* ---------- Өтінім жіберілді ---------- */
+  if (mode === 'sent') {
+    return (
+      <>
+        <div className="screen screen--tabs sent">
+          <button className="close-top" onClick={() => setMode('balance')} aria-label="Жабу">
+            <IconClose size={24} />
+          </button>
+          <h1 className="sent__title">Өтінім жіберілді</h1>
+          <img className="sent__hero" src={girlThumbs} alt="" />
+          <p className="withdraw__sum">
+            {money(sentAmount)} <small>₸</small>
+          </p>
+          <p className="sent__note">Өтінім 3 жұмыс күні ішінде қаралады*</p>
+          <div className="spacer" />
+          <button className="btn btn--primary btn--oyu btn--none-case" onClick={() => setMode('balance')}>
+            <Oyu variant="faint" />
+            <span>Керемет!</span>
+          </button>
+        </div>
+        <Navbar />
+      </>
+    )
+  }
+
+  /* ---------- Ақша шығару ---------- */
   if (mode === 'withdraw') {
+    const tooMuch = Number(amount.replace(/\s/g, '').replace(',', '.')) > profile.balance
     return (
       <>
         <div className="screen screen--tabs">
@@ -61,12 +123,20 @@ export default function Profile() {
           <p className="withdraw__sum">
             {money(profile.balance)} <small>₸</small>
           </p>
-          <label className="field__box withdraw__input">
-            <input inputMode="decimal" placeholder="Сома" value={amount} onChange={(e) => setAmount(e.target.value)} />
+          <label className={`field__box withdraw__input ${tooMuch || msg ? 'withdraw__input--error' : ''}`}>
+            <input
+              inputMode="decimal"
+              placeholder="Сома"
+              value={amount}
+              onChange={(e) => {
+                setAmount(e.target.value)
+                setMsg('')
+              }}
+            />
           </label>
-          {msg && <p className="hint">{msg}</p>}
+          {(tooMuch || msg) && <p className="withdraw__error">{tooMuch ? 'Шотыңыздағы сома жеткіліксіз' : msg}</p>}
           <div className="spacer" />
-          <button className="btn btn--primary btn--none-case" disabled={!amount} onClick={sendWithdraw}>
+          <button className="btn btn--primary btn--none-case" disabled={!amount || tooMuch || busy} onClick={sendWithdraw}>
             <IconSend size={22} /> Өтінім жіберу
           </button>
         </div>
@@ -75,6 +145,7 @@ export default function Profile() {
     )
   }
 
+  /* ---------- Баланс ---------- */
   if (mode === 'balance') {
     return (
       <>
@@ -130,46 +201,63 @@ export default function Profile() {
     )
   }
 
+  /* ---------- Құпиясөзді өзгерту ---------- */
+  if (mode === 'password') {
+    return (
+      <>
+        <PasswordForm phone={profile.phone} onDone={() => setMode('main')} />
+        <Navbar />
+      </>
+    )
+  }
+
+  /* ---------- Профиль ---------- */
   return (
     <>
-      <div className="screen screen--tabs">
-        <div className="profile-head">
-          <img src={profile.role === 'girl' ? girlImg : boyImg} alt="" className="profile-head__img" />
-          <div>
-            <h1 className="page-title">
-              {profile.name} {profile.surname}
-            </h1>
-            <p className="muted">{formatPhone(profile.phone)}</p>
-          </div>
+      <div className="screen screen--tabs profile">
+        <div className="profile-hero">
+          <Oyu variant="white" />
+          <h1>
+            {profile.name} {profile.surname}
+          </h1>
+          <p>{formatPhone(profile.phone)}</p>
         </div>
 
-        <div className="profile-stats">
+        <div className="profile-cards">
           <div>
-            <img src={fireIcon} alt="" width={26} height={26} />
+            <img src={fireIcon} alt="" width={30} height={30} />
             <b>{profile.streak}</b>
             <span>Стрик</span>
           </div>
           <div>
-            <img src={coinIcon} alt="" width={26} height={26} />
-            <b>{profile.coins}</b>
-            <span>Тиын</span>
+            <img src={coinIcon} alt="" width={30} height={30} />
+            <b>{profile.points}</b>
+            <span>Ұпай</span>
           </div>
           <div>
-            <b className="profile-stats__pts">{profile.points}</b>
-            <span>Ұпай</span>
+            <img src={multiplierIcon} alt="" width={26} height={30} />
+            <b>{profile.multiplier}</b>
+            <span>Көбейткіш</span>
           </div>
         </div>
 
-        <button className="balance balance--compact" onClick={() => setMode('balance')}>
-          <span className="balance__label">Баланс</span>
-          <span className="balance__sum">
-            {money(profile.balance)} <small>₸</small>
+        <button className="profile-row profile-row--bonus" onClick={() => setMode('balance')}>
+          <span className="profile-row__ico profile-row__ico--blue">
+            <img src={giftIcon} alt="" width={22} height={22} />
           </span>
+          <span className="profile-row__main">
+            Бонус
+            <small>
+              {money(profile.balance)} ₸ · {profile.coins} тиын
+            </small>
+          </span>
+          <span className="profile-row__action">Өтінім беру</span>
+          <IconChevronRight size={18} />
         </button>
 
-        <label className="field profile-grade">
-          <span className="field__label">Сынып</span>
-          <select className="field__box" value={profile.grade} onChange={(e) => changeGrade(Number(e.target.value))}>
+        <label className="profile-row">
+          <span className="profile-row__main">Сынып</span>
+          <select className="profile-row__select" value={profile.grade} onChange={(e) => changeGrade(Number(e.target.value))}>
             {Array.from({ length: 11 }, (_, i) => i + 1).map((g) => (
               <option key={g} value={g}>
                 {g} сынып
@@ -178,32 +266,147 @@ export default function Profile() {
           </select>
         </label>
 
-        <div className="spacer" />
-        <button
-          className="btn btn--none-case logout"
-          onClick={async () => {
-            await signOut()
-            navigate('/login', { replace: true })
-          }}
-        >
-          <IconLogout size={22} /> Шығу
+        <button className="profile-row" onClick={() => setMode('password')}>
+          <span className="profile-row__main">Құпиясөзді өзгерту</span>
+          <IconChevronRight size={18} />
         </button>
-        <button
-          className="danger-link"
-          onClick={async () => {
-            if (!window.confirm('Аккаунт және барлық деректер біржола жойылады. Жалғастырасыз ба?')) return
-            try {
-              await deleteAccount()
-              navigate('/login', { replace: true })
-            } catch {
-              window.alert('Аккаунтты жою мүмкін болмады. Кейінірек қайталап көріңіз.')
-            }
-          }}
-        >
-          Аккаунтты жою
+
+        {(INSTAGRAM || TELEGRAM || PHONE || SUPPORT_EMAIL) && (
+          <>
+            <h2 className="section-title">Бізбен байланыс</h2>
+            {INSTAGRAM && (
+              <a className="profile-row" href={`https://instagram.com/${INSTAGRAM}`} target="_blank" rel="noopener noreferrer">
+                <img src={instagramIcon} alt="" width={32} height={32} />
+                <span className="profile-row__main">{INSTAGRAM}</span>
+              </a>
+            )}
+            {TELEGRAM && (
+              <a className="profile-row" href={`https://t.me/${TELEGRAM}`} target="_blank" rel="noopener noreferrer">
+                <span className="profile-row__ico profile-row__ico--telegram">
+                  <img src={telegramIcon} alt="" width={22} height={22} />
+                </span>
+                <span className="profile-row__main">@{TELEGRAM}</span>
+              </a>
+            )}
+            {PHONE && (
+              <a className="profile-row" href={`tel:${PHONE.replace(/[^\d+]/g, '')}`}>
+                <img src={phoneIcon} alt="" width={32} height={32} />
+                <span className="profile-row__main">{PHONE}</span>
+              </a>
+            )}
+            {SUPPORT_EMAIL && (
+              <a className="profile-row" href={`mailto:${SUPPORT_EMAIL}`}>
+                <span className="profile-row__ico profile-row__ico--blue">@</span>
+                <span className="profile-row__main">{SUPPORT_EMAIL}</span>
+              </a>
+            )}
+          </>
+        )}
+
+        <button className="btn btn--none-case profile-logout" onClick={() => setConfirm('logout')}>
+          <IconLogout size={22} /> Жүйеден шығу
+        </button>
+        <button className="btn btn--none-case btn--danger profile-delete" onClick={() => setConfirm('delete')}>
+          <img src={trashIcon} alt="" width={22} height={22} /> Профилді өшіру
         </button>
       </div>
       <Navbar />
+
+      {confirm === 'logout' && (
+        <ConfirmSheet
+          title="Сіз сенімдісіз бе?"
+          text="Сіз аккаунттан шығуды растайсыз ба?"
+          actionLabel="Шығу"
+          onAction={logout}
+          linkLabel="Артқа қайту"
+          onLink={() => setConfirm(null)}
+        />
+      )}
+      {confirm === 'delete' && (
+        <ConfirmSheet
+          title="Профилді өшіру?"
+          text="Аккаунт және барлық деректер біржола жойылады"
+          danger
+          actionLabel="Өшіру"
+          onAction={removeAccount}
+          linkLabel="Артқа қайту"
+          onLink={() => setConfirm(null)}
+          busy={busy}
+        />
+      )}
     </>
+  )
+}
+
+function PasswordForm({ phone, onDone }: { phone: string; onDone: () => void }) {
+  const [current, setCurrent] = useState('')
+  const [next, setNext] = useState('')
+  const [repeat, setRepeat] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [done, setDone] = useState(false)
+
+  const mismatch = repeat.length > 0 && next !== repeat
+  const short = next.length > 0 && next.length < 8
+  const ready = current && next.length >= 8 && next === repeat && !busy
+
+  async function save() {
+    setBusy(true)
+    setError('')
+    try {
+      await changePassword(phone, current, next)
+      setDone(true)
+    } catch (e) {
+      setError(e instanceof Error && e.message === 'wrong_password' ? 'Қазіргі құпиясөз қате' : 'Құпиясөзді өзгерту мүмкін болмады')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="screen screen--tabs">
+      <div className="row-between">
+        <h1 className="page-title">Құпиясөзді өзгерту</h1>
+        <button className="close-top close-top--inline" onClick={onDone} aria-label="Жабу">
+          <IconClose size={24} />
+        </button>
+      </div>
+      {done ? (
+        <>
+          <p className="hint">Құпиясөз өзгертілді ✅</p>
+          <div className="spacer" />
+          <button className="btn btn--primary" onClick={onDone}>
+            Жарайды
+          </button>
+        </>
+      ) : (
+        <>
+          <div className="password-form">
+            <Field label="Қазіргі құпиясөз" password value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" />
+            <Field
+              label="Жаңа құпиясөз"
+              password
+              value={next}
+              onChange={(e) => setNext(e.target.value)}
+              autoComplete="new-password"
+              error={short ? 'Кемінде 8 таңба' : undefined}
+            />
+            <Field
+              label="Жаңа құпиясөзді қайталаңыз"
+              password
+              value={repeat}
+              onChange={(e) => setRepeat(e.target.value)}
+              autoComplete="new-password"
+              error={mismatch ? 'Құпиясөз сәйкес келмейді' : undefined}
+            />
+          </div>
+          {error && <p className="error-text">{error}</p>}
+          <div className="spacer" />
+          <button className="btn btn--primary" disabled={!ready} onClick={save}>
+            {busy ? '...' : 'Сақтау'}
+          </button>
+        </>
+      )}
+    </div>
   )
 }

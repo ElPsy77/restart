@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { BottomSheet, Oyu } from '../components/ui'
+import { BottomSheet, ConfirmSheet, Oyu } from '../components/ui'
+import AudioPlayer from '../components/AudioPlayer'
+import ReportSheet from '../components/ReportSheet'
 import { IconClose, IconPlay, IconReload } from '../components/icons'
-import { checkTask, completeLesson, getTasks } from '../lib/api'
+import streakFire from '../assets/icons/streak-fire.svg'
+import { checkTask, completeLesson, completeWeeklyTest, getTasks, getTasksByIds, startWeeklyTest } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { randomMascot } from '../lib/characters'
-import type { CheckResult, Task } from '../lib/types'
+import type { CheckResult, ResultState, Task } from '../lib/types'
 
 type Answer = string | string[] | [string, string][] | null
 
@@ -37,35 +40,71 @@ function formatAnswer(answer: unknown): string {
   return String(answer)
 }
 
-export default function Lesson() {
+// weekly — недельный тест: задания из пройденных уроков, результат один раз в неделю
+export default function Lesson({ weekly = false }: { weekly?: boolean }) {
   const { id } = useParams()
   const lessonId = Number(id)
   const navigate = useNavigate()
   const { profile, refreshProfile } = useAuth()
   const [tasks, setTasks] = useState<Task[] | null>(null)
+  const [testId, setTestId] = useState<number | null>(null)
   const [index, setIndex] = useState(0)
   const [answer, setAnswer] = useState<Answer>(null)
   const [result, setResult] = useState<CheckResult | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [checkError, setCheckError] = useState(false)
+  const [confirmExit, setConfirmExit] = useState(false)
+  const [report, setReport] = useState(false)
+  // поздравление со стриком перед экраном результата
+  const [streakState, setStreakState] = useState<ResultState | null>(null)
   // новый персонаж для каждого задания
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const mascot = useMemo(() => randomMascot(), [index])
+  const home = weekly ? '/repeat' : '/'
 
   useEffect(() => {
-    getTasks(lessonId)
-      .then(setTasks)
-      .catch(() => setError('Тапсырмаларды жүктеу мүмкін болмады'))
-  }, [lessonId])
+    let alive = true // ответ устаревшего запроса (повторный запуск эффекта) игнорируем
+    if (!weekly) {
+      getTasks(lessonId)
+        .then((t) => alive && setTasks(t))
+        .catch(() => alive && setError('Тапсырмаларды жүктеу мүмкін болмады'))
+    } else {
+      startWeeklyTest()
+        .then(async (test) => {
+          if (!alive) return
+          if (!test) return setError('Апталық тест үшін алдымен кемінде бір сабақ өтіңіз')
+          if (test.completed_at) return setError('Бұл аптаның тесті тапсырылды. Келесі аптада қайта келіңіз!')
+          const list = await getTasksByIds(test.task_ids)
+          if (!alive) return
+          setTestId(test.id)
+          setTasks(list)
+        })
+        .catch(() => alive && setError('Тестті жүктеу мүмкін болмады'))
+    }
+    return () => {
+      alive = false
+    }
+  }, [lessonId, weekly])
 
-  if (error) return <div className="screen"><p className="error-text">{error}</p></div>
+  if (error) {
+    return (
+      <div className="screen">
+        <p className="hint">{error}</p>
+        <div className="spacer" />
+        <button className="btn btn--primary" onClick={() => navigate(home)}>
+          Артқа қайту
+        </button>
+      </div>
+    )
+  }
   if (!tasks) return <div className="screen"><div className="loader" /></div>
   if (tasks.length === 0) {
     return (
       <div className="screen">
         <p className="hint">Бұл сабақта тапсырма жоқ</p>
         <div className="spacer" />
-        <button className="btn btn--primary" onClick={() => navigate('/')}>Басты бет</button>
+        <button className="btn btn--primary" onClick={() => navigate(home)}>Басты бет</button>
       </div>
     )
   }
@@ -76,10 +115,12 @@ export default function Lesson() {
   async function check(giveUp = false) {
     if (busy || (!ready && !giveUp)) return
     setBusy(true)
+    setCheckError(false)
     try {
       setResult(await checkTask(task.id, giveUp ? null : toPayload(task, answer)))
     } catch {
-      setError('Байланыс қатесі. Қайталап көріңіз.')
+      // сбой связи не должен сбрасывать урок: показываем сообщение, ответ можно отправить ещё раз
+      setCheckError(true)
     } finally {
       setBusy(false)
     }
@@ -94,13 +135,27 @@ export default function Lesson() {
     }
     setBusy(true)
     try {
-      const res = await completeLesson(lessonId)
+      const streakBefore = profile?.streak ?? 0
+      const res = weekly ? await completeWeeklyTest(testId!) : await completeLesson(lessonId)
       await refreshProfile()
-      navigate(`/lesson/${lessonId}/result`, { replace: true, state: res })
+      const state: ResultState = weekly ? { ...res, kind: 'weekly' } : { ...res, kind: 'lesson', lessonId }
+      // первый урок за день продлевает стрик — сначала поздравляем
+      if (!weekly && res.streak > streakBefore) setStreakState(state)
+      else showResult(state)
     } catch {
       setError('Нәтижені сақтау мүмкін болмады')
       setBusy(false)
     }
+  }
+
+  function showResult(state: ResultState) {
+    navigate('/result', { replace: true, state })
+  }
+
+  // выход: если что-то уже сделано — спрашиваем, ведь прогресс урока пропадёт
+  function exit() {
+    if (index > 0 || result) setConfirmExit(true)
+    else navigate(home)
   }
 
   const progress = ((index + (result ? 1 : 0)) / tasks.length) * 100
@@ -108,7 +163,7 @@ export default function Lesson() {
   return (
     <div className="screen task">
       <div className="task-head">
-        <button className="task-head__close" onClick={() => navigate('/')} aria-label="Жабу">
+        <button className="task-head__close" onClick={exit} aria-label="Жабу">
           <IconClose size={28} />
         </button>
         <div className="task-head__bar">
@@ -117,8 +172,17 @@ export default function Lesson() {
         <span className="task-head__x">x{profile?.multiplier ?? 1}</span>
       </div>
 
+      {weekly && (
+        <p className="task-kicker">
+          Апталық тест · {index + 1}/{tasks.length}
+        </p>
+      )}
       <h1 className="task-prompt">{task.prompt}</h1>
-      {task.question && <p className="task-question">{task.question}</p>}
+      {task.payload.audio && <AudioPlayer key={`audio-${task.id}`} src={task.payload.audio} />}
+      {task.payload.image && <img className="task-image" src={task.payload.image} alt="" />}
+      {task.question && (
+        <p className={`task-question ${task.question.length > 32 ? 'task-question--long' : ''}`}>{task.question}</p>
+      )}
 
       <div className="task-body" key={task.id}>
         {task.type === 'choice' && (
@@ -144,12 +208,13 @@ export default function Lesson() {
       </div>
 
       <div className="spacer" />
+      {checkError && <p className="error-text">Байланыс қатесі. Қайталап көріңіз.</p>}
       <button className="btn btn--primary btn--oyu" disabled={!ready || busy || !!result} onClick={() => check()}>
         <Oyu variant="faint" />
         <span>Тексеру</span>
       </button>
       <div className="task-extra">
-        <button onClick={() => navigate(`/lesson/${lessonId}/video`)}>
+        <button onClick={() => navigate(`/lesson/${task.lesson_id}/video`)}>
           Видео
           <span className="task-extra__play">
             <IconPlay size={14} />
@@ -168,9 +233,49 @@ export default function Lesson() {
           avatar={mascot}
           actionLabel={index + 1 < tasks.length ? 'Жалғастыру' : 'Аяқтау'}
           onAction={next}
+          footer={
+            <button className="sheet__report" onClick={() => setReport(true)}>
+              Қате таптыңыз ба?
+            </button>
+          }
         />
       )}
+
+      {report && <ReportSheet taskId={task.id} onClose={() => setReport(false)} />}
+
+      {confirmExit && (
+        <ConfirmSheet
+          title="Сенімдісіз бе?"
+          text="Бұл сабақтағы барлық жетістіктер жойылады"
+          danger
+          actionLabel="Жалғастыру"
+          onAction={() => setConfirmExit(false)}
+          linkLabel="Шығу"
+          onLink={() => navigate(home)}
+        />
+      )}
+
+      {streakState && <StreakPopup days={streakState.streak} onContinue={() => showResult(streakState)} />}
     </div>
+  )
+}
+
+/* ---------- Поздравление со стриком ---------- */
+function StreakPopup({ days, onContinue }: { days: number; onContinue: () => void }) {
+  return (
+    <>
+      <div className="sheet-backdrop" />
+      <div className="streak-pop" role="dialog" aria-modal="true">
+        <p className="streak-pop__title">Құттықтаймыз!</p>
+        <img className="streak-pop__fire" src={streakFire} alt="" />
+        <p className="streak-pop__days">{days} күн</p>
+        <p className="streak-pop__text">қатарынан оқып келесің</p>
+        <button className="btn btn--primary btn--oyu" onClick={onContinue}>
+          <Oyu variant="faint" />
+          <span>Жалғастыру</span>
+        </button>
+      </div>
+    </>
   )
 }
 

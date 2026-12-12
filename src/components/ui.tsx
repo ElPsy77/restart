@@ -1,5 +1,6 @@
-import { useState, type InputHTMLAttributes, type ReactNode } from 'react'
+import { useEffect, useState, type InputHTMLAttributes, type ReactNode } from 'react'
 import { NavLink } from 'react-router-dom'
+import { getNotifications } from '../lib/api'
 import ornamentWhite from '../assets/img/ornament-banner.svg'
 import ornamentFaint from '../assets/img/ornament-card.svg'
 import ornamentLight from '../assets/img/ornament-light.svg'
@@ -112,6 +113,12 @@ export function Navbar() {
 
 /* ---------- Верхняя панель со статистикой ---------- */
 export function TopStats({ profile }: { profile: Profile }) {
+  const [unread, setUnread] = useState(0)
+  useEffect(() => {
+    getNotifications()
+      .then((list) => setUnread(list.filter((n) => !n.read).length))
+      .catch(() => {})
+  }, [])
   return (
     <div className="stats">
       <div className="pill" title="Стрик">
@@ -130,8 +137,9 @@ export function TopStats({ profile }: { profile: Profile }) {
         <img src={tengeIcon} alt="" width={13} height={17} />
         {Math.round(profile.balance)}
       </div>
-      <NavLink to="/notifications" className="bell" aria-label="Хабарламалар">
+      <NavLink to="/notifications" className="bell" aria-label={unread ? `Хабарламалар: ${unread} жаңа` : 'Хабарламалар'}>
         <img src={bellIcon} alt="" width={16} height={18} />
+        {unread > 0 && <span className="bell__badge">{unread > 9 ? '9+' : unread}</span>}
       </NavLink>
     </div>
   )
@@ -145,6 +153,7 @@ export function BottomSheet({
   avatar,
   actionLabel = 'Жалғастыру',
   onAction,
+  onClose,
   footer,
 }: {
   tone: 'green' | 'red' | 'yellow' | 'blue'
@@ -153,11 +162,13 @@ export function BottomSheet({
   avatar?: string
   actionLabel?: string
   onAction: () => void
+  /** закрыть по нажатию на затемнённый фон */
+  onClose?: () => void
   footer?: ReactNode
 }) {
   return (
     <>
-      <div className="sheet-backdrop" />
+      <div className="sheet-backdrop" onClick={onClose} />
       <div className={`sheet sheet--${tone}`} role="dialog" aria-live="assertive">
         <Oyu variant="faint" />
         <div className={`sheet__head ${avatar ? 'sheet__head--avatar' : ''}`}>
@@ -173,5 +184,53 @@ export function BottomSheet({
         {footer && <div className="sheet__footer">{footer}</div>}
       </div>
     </>
+  )
+}
+
+/* ---------- Белая нижняя панель (подтверждения, формы) ---------- */
+export function WhiteSheet({ children, onClose }: { children: ReactNode; onClose: () => void }) {
+  return (
+    <>
+      <div className="sheet-backdrop" onClick={onClose} />
+      <div className="sheet sheet--white" role="dialog" aria-modal="true">
+        <span className="sheet__handle" aria-hidden />
+        {children}
+      </div>
+    </>
+  )
+}
+
+export function ConfirmSheet({
+  title,
+  text,
+  danger = false,
+  actionLabel,
+  onAction,
+  linkLabel,
+  onLink,
+  busy = false,
+}: {
+  title: string
+  text: string
+  /** текст — крупно и красным (как в макете выхода из урока) */
+  danger?: boolean
+  actionLabel: string
+  onAction: () => void
+  linkLabel: string
+  onLink: () => void
+  busy?: boolean
+}) {
+  return (
+    <WhiteSheet onClose={onLink}>
+      <p className={`confirm__title ${danger ? '' : 'confirm__title--big'}`}>{title}</p>
+      <p className={`confirm__text ${danger ? 'confirm__text--danger' : ''}`}>{text}</p>
+      <button className="btn btn--danger btn--oyu" onClick={onAction} disabled={busy}>
+        <Oyu variant="faint" />
+        <span>{actionLabel}</span>
+      </button>
+      <button className="sheet__link" onClick={onLink}>
+        {linkLabel}
+      </button>
+    </WhiteSheet>
   )
 }

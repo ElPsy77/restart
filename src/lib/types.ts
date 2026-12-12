@@ -21,6 +21,13 @@ export interface Subject {
   icon: string
 }
 
+export interface Material {
+  type: 'pdf' | 'image'
+  title: string
+  url: string
+  size?: string
+}
+
 export interface Lesson {
   id: number
   chapter_id: number
@@ -28,6 +35,7 @@ export interface Lesson {
   title: string
   video_url: string | null
   reward: number
+  materials?: Material[]
 }
 
 export interface Chapter {
@@ -65,6 +73,10 @@ export interface Task {
     right?: string[]
     letters?: string[]
     placeholder?: string
+    /** картинка к заданию (URL) */
+    image?: string
+    /** аудио к заданию (URL) */
+    audio?: string
   }
 }
 
@@ -78,7 +90,58 @@ export interface LessonResult {
   total: number
   coins: number
   streak: number
+  points?: number
+  /** номер пройденного урока в разделе («деңгей») */
+  level?: number
+  /** это был последний урок раздела */
+  last?: boolean
 }
+
+/** то, что экран результата получает через history.state */
+export interface ResultState extends LessonResult {
+  kind?: 'lesson' | 'weekly'
+  lessonId?: number
+}
+
+export interface NewsItem {
+  id: number
+  category: string
+  color: 'blue' | 'yellow' | 'green' | 'purple'
+  title: string
+  body: string
+  image_url: string | null
+  published_at: string
+}
+
+export interface AppNotification {
+  id: number
+  kind: 'info' | 'star'
+  title: string
+  body: string
+  created_at: string
+  read: boolean
+}
+
+export interface WeeklyTest {
+  id: number
+  task_ids: number[]
+  total: number
+  correct: number | null
+  points: number | null
+  completed_at: string | null
+}
+
+export interface TrajectoryRow {
+  subject_id: number
+  title: string
+  chapter_number: number
+  lessons_total: number
+  lessons_done: number
+  tasks_total: number
+  tasks_correct: number
+}
+
+export type LeaderPeriod = 'week' | 'month' | 'all'
 
 export interface Transaction {
   id: number

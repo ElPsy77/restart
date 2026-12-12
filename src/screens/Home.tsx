@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { BottomSheet, Navbar, Oyu, TopStats } from '../components/ui'
+import ReportSheet from '../components/ReportSheet'
 import { IconCheck } from '../components/icons'
 import burgerIcon from '../assets/icons/burger.svg'
 import lessonBlue from '../assets/icons/lesson-blue.svg'
@@ -24,6 +25,7 @@ export default function Home() {
   const [progress, setProgress] = useState<Map<number, LessonProgress>>(new Map())
   const [picker, setPicker] = useState(false)
   const [needVideo, setNeedVideo] = useState<Lesson | null>(null)
+  const [report, setReport] = useState(false)
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -164,13 +166,22 @@ export default function Home() {
           title="Ескерту!"
           text="Алдымен видеосабақты көру керек"
           onAction={() => navigate(`/lesson/${needVideo.id}/video`)}
+          onClose={() => setNeedVideo(null)}
           footer={
-            <button className="sheet__close" onClick={() => setNeedVideo(null)}>
-              Кейінірек
+            <button
+              className="sheet__close"
+              onClick={() => {
+                setNeedVideo(null)
+                setReport(true)
+              }}
+            >
+              Қате байқадыңыз ба?
             </button>
           }
         />
       )}
+
+      {report && <ReportSheet taskId={null} onClose={() => setReport(false)} />}
     </>
   )
 }

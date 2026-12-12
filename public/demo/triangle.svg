@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 190" width="320" height="190" font-family="Manrope, 'Segoe UI', Arial, sans-serif">
+  <!-- Демо-картинка к заданию «Периметрін тап»: тікбұрышты үшбұрыш 6 м, 8 м, 10 м -->
+  <polygon points="20,30 300,30 120.8,164.4" fill="#eef8ff" stroke="#3e3e3e" stroke-width="2.5" stroke-linejoin="round"/>
+  <polyline points="112.4,153.2 123.6,144.8 132,156" fill="none" stroke="#3e3e3e" stroke-width="2"/>
+  <text x="160" y="22" text-anchor="middle" font-size="15" font-weight="700" fill="#3e3e3e">10 м</text>
+  <text x="58" y="108" text-anchor="end" font-size="15" font-weight="700" fill="#3e3e3e">6 м</text>
+  <text x="220" y="112" text-anchor="start" font-size="15" font-weight="700" fill="#3e3e3e">8 м</text>
+</svg>

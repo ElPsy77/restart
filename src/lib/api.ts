@@ -1,16 +1,22 @@
 import { supabase } from './supabase'
 import { normalizePhone, phoneToEmail } from './phone'
 import type {
+  AppNotification,
   Chapter,
   CheckResult,
+  LeaderPeriod,
   LeaderRow,
+  Lesson,
   LessonProgress,
   LessonResult,
+  NewsItem,
   Profile,
   Role,
   Subject,
   Task,
+  TrajectoryRow,
   Transaction,
+  WeeklyTest,
 } from './types'
 
 function unwrap<T>(res: { data: T | null; error: { message: string } | null }): T {
@@ -120,6 +126,85 @@ export async function requestWithdraw(amount: number) {
   unwrap(await supabase.rpc('request_withdraw', { p_amount: amount }))
 }
 
-export async function getLeaderboard(grade: number): Promise<LeaderRow[]> {
-  return unwrap(await supabase.rpc('leaderboard', { p_grade: grade }))
+export async function getLeaderboard(grade: number, period: LeaderPeriod = 'all'): Promise<LeaderRow[]> {
+  return unwrap(await supabase.rpc('leaderboard', { p_grade: grade, p_period: period }))
+}
+
+export async function changePassword(phone: string, current: string, next: string) {
+  // проверяем текущий пароль повторным входом
+  const check = await supabase.auth.signInWithPassword({ email: phoneToEmail(phone), password: current })
+  if (check.error) throw new Error('wrong_password')
+  const { error } = await supabase.auth.updateUser({ password: next })
+  if (error) throw new Error(error.message)
+}
+
+// ---------- Видеоурок ----------
+
+export interface LessonWithChapter extends Lesson {
+  chapters: { number: number; topic_number: number } | null
+}
+
+export async function getLesson(id: number): Promise<LessonWithChapter> {
+  return unwrap(await supabase.from('lessons').select('*, chapters(number, topic_number)').eq('id', id).single())
+}
+
+export async function getLessonProgress(lessonId: number): Promise<LessonProgress | null> {
+  return unwrap(
+    await supabase.from('lesson_progress').select('lesson_id, video_watched, completed, correct, total').eq('lesson_id', lessonId).maybeSingle(),
+  )
+}
+
+// ---------- Новости и уведомления ----------
+
+export async function getNews(): Promise<NewsItem[]> {
+  return unwrap(await supabase.from('news').select('*').order('published_at', { ascending: false }).limit(50))
+}
+
+export async function getNotifications(): Promise<AppNotification[]> {
+  const [list, reads] = await Promise.all([
+    supabase.from('notifications').select('id, kind, title, body, created_at').order('created_at', { ascending: false }).limit(50),
+    supabase.from('notification_reads').select('notification_id'),
+  ])
+  const read = new Set(unwrap(reads).map((r: { notification_id: number }) => r.notification_id))
+  return unwrap(list).map((n: Omit<AppNotification, 'read'>) => ({ ...n, read: read.has(n.id) }))
+}
+
+export async function markNotificationsRead() {
+  unwrap(await supabase.rpc('mark_notifications_read'))
+}
+
+// ---------- Сообщение об ошибке в задании ----------
+
+export async function reportTask(taskId: number | null, message: string) {
+  unwrap(await supabase.from('task_reports').insert({ task_id: taskId, message }))
+}
+
+// ---------- Недельный тест и траектория ----------
+
+// понедельник текущей недели (YYYY-MM-DD, по местному времени)
+function weekStart() {
+  const d = new Date()
+  const monday = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7))
+  return `${monday.getFullYear()}-${String(monday.getMonth() + 1).padStart(2, '0')}-${String(monday.getDate()).padStart(2, '0')}`
+}
+
+export async function getThisWeekTest(): Promise<WeeklyTest | null> {
+  return unwrap(await supabase.from('weekly_tests').select('*').eq('week_start', weekStart()).maybeSingle())
+}
+
+export async function startWeeklyTest(): Promise<WeeklyTest | null> {
+  return unwrap(await supabase.rpc('start_weekly_test'))
+}
+
+export async function getTasksByIds(ids: number[]): Promise<Task[]> {
+  const rows = unwrap(await supabase.from('tasks').select('*').in('id', ids)) as Task[]
+  return ids.map((id) => rows.find((t) => t.id === id)).filter((t): t is Task => !!t)
+}
+
+export async function completeWeeklyTest(testId: number): Promise<LessonResult> {
+  return unwrap(await supabase.rpc('complete_weekly_test', { p_test_id: testId }))
+}
+
+export async function getTrajectory(): Promise<TrajectoryRow[]> {
+  return unwrap(await supabase.rpc('trajectory'))
 }

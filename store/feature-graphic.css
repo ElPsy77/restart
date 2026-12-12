@@ -1,0 +1,114 @@
+html,
+body,
+#root {
+  width: 1024px;
+  height: 500px;
+  margin: 0;
+  overflow: hidden;
+  background: var(--blue);
+}
+
+.fg {
+  position: relative;
+  width: 1024px;
+  height: 500px;
+  overflow: hidden;
+  background: var(--blue);
+  color: var(--white);
+}
+
+.fg__text {
+  position: absolute;
+  left: 64px;
+  top: 0;
+  bottom: 0;
+  width: 540px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 22px;
+}
+
+.fg__brand {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+.fg__brand .logo {
+  margin: 0;
+  /* белое кольцо, чтобы синий логотип не сливался с синим фоном */
+  box-shadow:
+    0 0 0 6px var(--white),
+    0 12px 32px rgba(16, 76, 170, 0.45);
+}
+.fg__brand span {
+  font-size: 68px;
+  font-weight: 800;
+  letter-spacing: -1px;
+}
+
+.fg .slogan {
+  margin: 8px 0 0;
+  justify-content: flex-start;
+  gap: 14px;
+  font-size: 40px;
+  background: none;
+  color: var(--white);
+}
+.fg .slogan__accent img {
+  top: -16px;
+  left: -10px;
+  width: calc(100% + 20px);
+  height: 78px;
+}
+
+.fg__sub {
+  margin: 0;
+  max-width: 470px;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.35;
+  opacity: 0.92;
+}
+
+.fg__heroes {
+  position: absolute;
+  right: 18px;
+  bottom: 0;
+  width: 420px;
+  height: 440px;
+}
+.fg__hero {
+  position: absolute;
+  bottom: 14px;
+}
+.fg__hero--shoqan {
+  left: 0;
+  width: 190px;
+  height: 254px;
+}
+.fg__hero--abai {
+  left: 112px;
+  width: 236px;
+  height: 315px;
+  z-index: 1;
+}
+.fg__hero--ahmet {
+  right: 0;
+  width: 190px;
+  height: 254px;
+}
+.fg__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.fg__shadow {
+  position: absolute;
+  left: 22%;
+  bottom: -8px;
+  width: 60%;
+  height: 22px;
+}

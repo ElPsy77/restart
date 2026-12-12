@@ -116,3 +116,32 @@ export const IconClock = ({ size, ...p }: P) => (
     <path d="M12 7v5l3 2" />
   </svg>
 )
+export const IconBack = ({ size, ...p }: P) => (
+  <svg {...base(size, p)}>
+    <path d="m15 5-7 7 7 7" />
+  </svg>
+)
+export const IconChevronRight = ({ size, ...p }: P) => (
+  <svg {...base(size, p)}>
+    <path d="m9 5 7 7-7 7" />
+  </svg>
+)
+export const IconPause = ({ size, ...p }: P) => (
+  <svg {...base(size, p)} stroke="none" fill="currentColor">
+    <rect x="6.5" y="5" width="4" height="14" rx="1.2" />
+    <rect x="13.5" y="5" width="4" height="14" rx="1.2" />
+  </svg>
+)
+// назад / вперёд на 5 секунд (стрелки по кругу, как в макете)
+export const IconRewind = ({ size, ...p }: P) => (
+  <svg {...base(size, p)}>
+    <path d="M4.1 13A8 8 0 1 0 6.3 6.3L4 8.5" />
+    <path d="M4 4v4.5h4.5" />
+  </svg>
+)
+export const IconForward = ({ size, ...p }: P) => (
+  <svg {...base(size, p)}>
+    <path d="M19.9 13A8 8 0 1 1 17.7 6.3L20 8.5" />
+    <path d="M20 4v4.5h-4.5" />
+  </svg>
+)

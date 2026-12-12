@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import { Oyu } from '../components/ui'
+import { SUPPORT_EMAIL } from '../lib/contacts'
 
 // Восстановление по коду из WhatsApp появится после подключения SMS/WhatsApp-провайдера.
 export default function Forgot() {
@@ -10,7 +11,14 @@ export default function Forgot() {
       <div className="content">
         <h1 className="title">Құпиясөзді қалпына келтіру</h1>
         <p className="hint">
-          Құпиясөзді қалпына келтіру үшін мектеп әкімшісіне немесе Restart қолдау қызметіне хабарласыңыз.
+          Құпиясөзді қалпына келтіру үшін мектеп әкімшісіне немесе Restart қолдау қызметіне хабарласыңыз
+          {SUPPORT_EMAIL ? (
+            <>
+              : <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
+            </>
+          ) : (
+            '.'
+          )}
         </p>
       </div>
       <div className="spacer" />

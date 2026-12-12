@@ -221,6 +221,87 @@
   text-align: center;
 }
 
+/* белая панель: подтверждения и формы */
+.sheet--white {
+  background: var(--white);
+  color: var(--text);
+  text-align: center;
+  padding-top: 10px;
+}
+.sheet__handle {
+  display: block;
+  width: 40px;
+  height: 5px;
+  margin: 0 auto 14px;
+  border-radius: 3px;
+  background: var(--grey-60);
+}
+.sheet__link {
+  display: block;
+  margin: 14px auto 0;
+  color: var(--blue);
+  font-size: 15px;
+  font-weight: 500;
+}
+.confirm__title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+}
+.confirm__title--big {
+  font-size: 20px;
+  font-weight: 600;
+}
+.confirm__text {
+  margin: 8px 0 18px;
+  font-size: 15px;
+}
+.confirm__text--danger {
+  color: var(--red);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.btn--danger {
+  background: #ff4646;
+  color: var(--white);
+}
+.report__input {
+  width: 100%;
+  min-height: 96px;
+  margin: 16px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--input-border);
+  border-radius: var(--radius);
+  background: var(--input-bg);
+  font: inherit;
+  font-size: 14px;
+  color: var(--text);
+  resize: none;
+}
+.report__done {
+  margin: 18px 0 8px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+/* значок непрочитанных уведомлений */
+.bell__badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--red);
+  color: var(--white);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+
 @keyframes slide-up {
   from {
     transform: translateY(100%);

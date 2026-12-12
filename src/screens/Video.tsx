@@ -1,11 +1,17 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Oyu } from '../components/ui'
-import { IconClose, IconPlay } from '../components/icons'
-import { markVideoWatched } from '../lib/api'
-import { supabase } from '../lib/supabase'
-import { useEffect } from 'react'
-import type { Lesson } from '../lib/types'
+import { IconCheck, IconClose, IconPlay } from '../components/icons'
+import docIcon from '../assets/icons/file-doc.svg'
+import imageIcon from '../assets/icons/file-image.svg'
+import { getLesson, getLessonProgress, markVideoWatched, type LessonWithChapter } from '../lib/api'
+import type { Material } from '../lib/types'
+
+// подпись на плитке материала: расширение файла из ссылки (PDF, JPG, PNG, SVG...)
+function ext(m: Material) {
+  const e = m.url.split('?')[0].split('.').pop() ?? ''
+  return /^[a-z0-9]{2,4}$/i.test(e) ? e.toUpperCase() : m.type === 'pdf' ? 'PDF' : 'IMG'
+}
 
 function youtubeId(url: string) {
   const m = url.match(/(?:youtu\.be\/|v=|embed\/)([\w-]{11})/)
@@ -16,16 +22,16 @@ export default function Video() {
   const { id } = useParams()
   const lessonId = Number(id)
   const navigate = useNavigate()
-  const [lesson, setLesson] = useState<Lesson | null>(null)
+  const [lesson, setLesson] = useState<LessonWithChapter | null>(null)
+  const [watched, setWatched] = useState(false)
+  const [viewer, setViewer] = useState<Material | null>(null)
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
-    supabase
-      .from('lessons')
-      .select('*')
-      .eq('id', lessonId)
-      .single()
-      .then(({ data }) => setLesson(data as Lesson))
+    getLesson(lessonId).then(setLesson).catch(() => {})
+    getLessonProgress(lessonId)
+      .then((p) => setWatched(!!p?.video_watched))
+      .catch(() => {})
   }, [lessonId])
 
   async function done() {
@@ -39,6 +45,8 @@ export default function Video() {
   }
 
   const yt = lesson?.video_url ? youtubeId(lesson.video_url) : undefined
+  const materials = lesson?.materials ?? []
+  const heading = lesson?.chapters ? `Тарау ${lesson.chapters.number}, Тақырып ${lesson.chapters.topic_number}` : '...'
 
   return (
     <div className="screen">
@@ -47,9 +55,19 @@ export default function Video() {
           <IconClose size={28} />
         </button>
         <span className="task-head__title">Видеосабақ</span>
+        {watched && (
+          <span className="video-badge">
+            <IconCheck size={14} strokeWidth={3} /> Оқылды
+          </span>
+        )}
       </div>
 
-      <h1 className="task-prompt">{lesson ? `Сабақ ${lesson.number}: ${lesson.title}` : '...'}</h1>
+      <h1 className="video-title">{heading}</h1>
+      {lesson && (
+        <p className="video-sub">
+          Сабақ {lesson.number}: {lesson.title}
+        </p>
+      )}
 
       <div className="video">
         {yt ? (
@@ -72,11 +90,45 @@ export default function Video() {
         )}
       </div>
 
+      {materials.length > 0 && (
+        <div className="materials">
+          {materials.map((m) =>
+            m.type === 'image' ? (
+              <button key={m.url} className="material material--image" onClick={() => setViewer(m)}>
+                <img src={imageIcon} alt="" width={28} height={28} />
+                <span className="material__ext">{ext(m)}</span>
+                <span className="material__name">{m.title}</span>
+                {m.size && <small>{m.size}</small>}
+              </button>
+            ) : (
+              <a key={m.url} className="material material--pdf" href={m.url} target="_blank" rel="noopener noreferrer">
+                <img src={docIcon} alt="" width={28} height={28} />
+                <span className="material__ext">{ext(m)}</span>
+                <span className="material__name">{m.title}</span>
+                {m.size && <small>{m.size}</small>}
+              </a>
+            ),
+          )}
+        </div>
+      )}
+
       <div className="spacer" />
       <button className="btn btn--primary btn--oyu" disabled={busy || !lesson} onClick={done}>
         <Oyu variant="faint" />
-        <span>Тапсырмаларға өту</span>
+        <span>Тестке өту</span>
       </button>
+      <button className="sheet__link" onClick={() => navigate('/')}>
+        Артқа қайту
+      </button>
+
+      {viewer && (
+        <div className="viewer" role="dialog" aria-modal="true" onClick={() => setViewer(null)}>
+          <button className="viewer__close" aria-label="Жабу">
+            <IconClose size={28} />
+          </button>
+          <img src={viewer.url} alt={viewer.title} />
+        </div>
+      )}
     </div>
   )
 }

@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "android": "npm run build && npx cap sync android && npx cap open android",
     "ios:sync": "npm run build && npx cap sync ios",
-    "icons": "npx capacitor-assets generate --android --ios --iconBackgroundColor #0082ff --splashBackgroundColor #0082ff"
+    "icons": "npx capacitor-assets generate --android --ios --iconBackgroundColor #0082ff --splashBackgroundColor #0082ff",
+    "screenshots": "node scripts/screenshots.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.0",

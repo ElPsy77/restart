@@ -11,7 +11,9 @@ import Result from './screens/Result'
 import Profile from './screens/Profile'
 import Leaderboard from './screens/Leaderboard'
 import Repeat from './screens/Repeat'
-import { Legal, News, Notifications } from './screens/Simple'
+import News from './screens/News'
+import Notifications from './screens/Notifications'
+import { Legal } from './screens/Simple'
 import { Logo } from './components/ui'
 
 function Splash() {
@@ -48,6 +50,7 @@ export default function App() {
             <Route path="/forgot" element={<Forgot />} />
             <Route path="/terms" element={<Legal kind="terms" />} />
             <Route path="/privacy" element={<Legal kind="privacy" />} />
+            <Route path="/delete-account" element={<Legal kind="delete" />} />
 
             <Route path="/" element={<Private><Home /></Private>} />
             <Route path="/repeat" element={<Private><Repeat /></Private>} />
@@ -56,8 +59,10 @@ export default function App() {
             <Route path="/profile" element={<Private><Profile /></Private>} />
             <Route path="/notifications" element={<Private><Notifications /></Private>} />
             <Route path="/lesson/:id" element={<Private><Lesson /></Private>} />
+            <Route path="/weekly-test" element={<Private><Lesson weekly /></Private>} />
             <Route path="/lesson/:id/video" element={<Private><Video /></Private>} />
             <Route path="/lesson/:id/result" element={<Private><Result /></Private>} />
+            <Route path="/result" element={<Private><Result /></Private>} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </div>
