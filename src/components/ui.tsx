@@ -1,6 +1,8 @@
 import { useEffect, useState, type InputHTMLAttributes, type ReactNode } from 'react'
 import { NavLink } from 'react-router-dom'
 import { getNotifications } from '../lib/api'
+import { useAuth } from '../lib/auth'
+import { useDesktop } from '../lib/useDesktop'
 import ornamentWhite from '../assets/img/ornament-banner.svg'
 import ornamentFaint from '../assets/img/ornament-card.svg'
 import ornamentLight from '../assets/img/ornament-light.svg'
@@ -90,24 +92,37 @@ export function Dashes({ total, current }: { total: number; current: number }) {
   )
 }
 
-/* ---------- Нижнее меню ---------- */
+/* ---------- Нижнее меню (на компьютере — боковое меню и шапка) ---------- */
 const TABS = [
   { to: '/', icon: IconHome, label: 'Басты бет', end: true },
-  { to: '/repeat', icon: IconRepeat, label: 'Қайталау' },
+  { to: '/repeat', icon: IconRepeat, label: 'Қайталау сабақтары' },
   { to: '/news', icon: IconNews, label: 'Жаңалықтар' },
-  { to: '/leaderboard', icon: IconTrophy, label: 'Үздіктер' },
+  { to: '/leaderboard', icon: IconTrophy, label: 'Үздіктер тізімі' },
   { to: '/profile', icon: IconUser, label: 'Профиль' },
 ]
 
 export function Navbar() {
+  const desktop = useDesktop()
+  const { profile } = useAuth()
   return (
-    <nav className="navbar">
-      {TABS.map(({ to, icon: Icon, label, end }) => (
-        <NavLink key={to} to={to} end={end} className={({ isActive }) => `navbar__item ${isActive ? 'active' : ''}`} aria-label={label}>
-          <Icon size={28} strokeWidth={1.6} />
-        </NavLink>
-      ))}
-    </nav>
+    <>
+      {desktop && (
+        <header className="topbar">
+          <NavLink to="/" className="topbar__logo" aria-label="Restart — басты бет">
+            <Logo size={44} />
+          </NavLink>
+          {profile && <TopStats profile={profile} />}
+        </header>
+      )}
+      <nav className="navbar">
+        {TABS.map(({ to, icon: Icon, label, end }) => (
+          <NavLink key={to} to={to} end={end} className={({ isActive }) => `navbar__item ${isActive ? 'active' : ''}`} aria-label={label}>
+            <Icon size={28} strokeWidth={1.6} />
+            <span className="navbar__label">{label}</span>
+          </NavLink>
+        ))}
+      </nav>
+    </>
   )
 }
 
@@ -191,7 +206,7 @@ export function BottomSheet({
 export function WhiteSheet({ children, onClose }: { children: ReactNode; onClose: () => void }) {
   return (
     <>
-      <div className="sheet-backdrop" onClick={onClose} />
+      <div className="sheet-backdrop sheet-backdrop--top" onClick={onClose} />
       <div className="sheet sheet--white" role="dialog" aria-modal="true">
         <span className="sheet__handle" aria-hidden />
         {children}

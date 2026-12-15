@@ -152,8 +152,10 @@
   font-size: inherit;
 }
 .overlay {
-  position: absolute;
+  position: fixed;
   inset: 0;
+  max-width: var(--app-width);
+  margin: 0 auto;
   z-index: 60;
   padding: calc(var(--safe-top) + 16px) 16px 24px;
   background: var(--white);

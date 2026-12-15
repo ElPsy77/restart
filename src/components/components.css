@@ -96,6 +96,13 @@
 .navbar__item.active {
   color: var(--blue);
 }
+/* подписи видны только в боковом меню на компьютере */
+.navbar__label {
+  display: none;
+}
+.topbar {
+  display: none;
+}
 
 /* ---------- Статистика ---------- */
 .stats {
@@ -140,19 +147,25 @@
 }
 
 /* ---------- Bottom sheet ---------- */
+/* fixed, а не absolute: экран прокручивается, и окно должно быть внизу видимой части,
+   а не внизу начала страницы. На широком экране не шире колонки приложения. */
 .sheet-backdrop {
-  position: absolute;
+  position: fixed;
   inset: 0;
+  max-width: var(--app-width);
+  margin: 0 auto;
   z-index: 40;
   background: rgba(0, 0, 0, 0.3);
   animation: fade 0.2s ease-out;
 }
 .sheet {
-  position: absolute;
+  position: fixed;
   z-index: 41;
   left: 0;
   right: 0;
   bottom: 0;
+  max-width: var(--app-width);
+  margin: 0 auto;
   padding: 16px 16px calc(var(--safe-bottom) + 24px);
   border-radius: 24px 24px 0 0;
   overflow: hidden;
@@ -221,8 +234,12 @@
   text-align: center;
 }
 
-/* белая панель: подтверждения и формы */
+/* белая панель: подтверждения и формы — поверх окна ответа, если открыта из него */
+.sheet-backdrop--top {
+  z-index: 42;
+}
 .sheet--white {
+  z-index: 43;
   background: var(--white);
   color: var(--text);
   text-align: center;

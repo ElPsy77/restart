@@ -159,6 +159,41 @@ const transactions = [
   { id: 1, title: 'Олимпиада сыйлығы', amount: 2750, kind: 'income', created_at: '2026-11-20T10:00:00Z' },
 ]
 
+// ---------- для проверки админки ----------
+const students = leaderboard.map((r, i) => ({
+  ...r,
+  phone: `7700000${String(i).padStart(4, '0')}`,
+  grade: 7,
+  coins: 300 - i * 20,
+  multiplier: 1,
+  balance: i === 3 ? profile.balance : 500 * (i % 3),
+  created_at: `2026-11-${String(10 + i).padStart(2, '0')}T08:00:00Z`,
+}))
+
+const reports = [
+  {
+    id: 2, user_id: students[1].id, task_id: 3, message: 'Екінші жұпта жауап дұрыс емес сияқты', created_at: '2026-12-14T09:12:00Z', resolved_at: null,
+    tasks: { id: 3, prompt: 'Сәйкестендір', question: null, lesson_id: 1 },
+  },
+  {
+    id: 1, user_id: students[4].id, task_id: null, message: 'Видео ашылмайды', created_at: '2026-12-13T17:40:00Z', resolved_at: null,
+    tasks: null,
+  },
+]
+
+const withdrawals = [
+  { id: 2, user_id: USER_ID, amount: 1000, status: 'pending', created_at: '2026-12-14T11:00:00Z' },
+  { id: 1, user_id: students[1].id, amount: 500, status: 'approved', created_at: '2026-12-02T10:00:00Z' },
+]
+
+const ADMIN_COUNTS = {
+  '/rest/v1/profiles': 248,
+  '/rest/v1/lessons': 12,
+  '/rest/v1/tasks': 50,
+  '/rest/v1/task_reports': 2,
+  '/rest/v1/withdraw_requests': 1,
+}
+
 // после урока: 5 из 5, стрик вырос 12 → 13 (поэтому появится поздравление), открылся второй «деңгей»
 export const LESSON_RESULT = { correct: 5, total: 5, coins: 10, streak: 13, points: 50, level: 1, last: false }
 
@@ -189,17 +224,43 @@ function check(task, given) {
 }
 
 // Ответ на запрос к Supabase: { status, data }
-export function respond({ url, headers = {}, body }) {
+export function respond({ method = 'GET', url, headers = {}, body }) {
   const u = new URL(url)
   const path = u.pathname
   const q = u.searchParams
   const eq = (key) => q.get(key)?.replace(/^eq\./, '')
   const accept = headers.Accept ?? headers.accept ?? ''
-  const one = (row) => (accept.includes('vnd.pgrst.object') ? row : [row])
+  const single = accept.includes('vnd.pgrst.object')
+  const one = (row) => (single ? row : [row])
   const ok = (data) => ({ status: 200, data })
 
   if (path === '/auth/v1/user') return ok(user)
   if (path.startsWith('/auth/v1/')) return ok({})
+
+  // ---------- админка ----------
+  if (method === 'HEAD') return { status: 200, data: null, headers: { 'Content-Range': `*/${ADMIN_COUNTS[path] ?? 0}` } }
+  if (path === '/rest/v1/rpc/is_admin') return ok(true)
+  if (path === '/rest/v1/profiles' && !single) {
+    const ids = q.get('id')?.match(/^in\.\((.*)\)$/)?.[1]?.split(',')
+    return ok(ids ? students.filter((s) => ids.includes(s.id)) : students)
+  }
+  if (path === '/rest/v1/subjects' && q.get('select') === '*') {
+    const rows = subjects.map((s, i) => ({ ...s, sort: i + 1 }))
+    return ok(eq('id') ? one(rows.find((s) => String(s.id) === eq('id'))) : rows)
+  }
+  if (path === '/rest/v1/chapters' && q.get('select') === '*') {
+    const rows = chapters.map(({ lessons: _l, ...c }, i) => ({ ...c, grade: null, sort: i + 1 }))
+    return ok(eq('id') ? one(rows.find((c) => String(c.id) === eq('id'))) : rows.filter((c) => String(c.subject_id) === eq('subject_id')))
+  }
+  if (path === '/rest/v1/lessons' && eq('chapter_id')) {
+    return ok(lessons.filter((l) => String(l.chapter_id) === eq('chapter_id')).map((l) => ({ ...l, materials: l.materials ?? [] })))
+  }
+  if (path === '/rest/v1/task_answers') {
+    const ids = q.get('task_id')?.match(/^in\.\((.*)\)$/)?.[1]?.split(',').map(Number) ?? []
+    return ok(tasks.filter((t) => ids.includes(t.id)).map((t) => ({ task_id: t.id, answer: t.answer })))
+  }
+  if (path === '/rest/v1/task_reports') return ok(reports)
+  if (path === '/rest/v1/withdraw_requests') return ok(withdrawals)
 
   const withoutAnswer = ({ answer: _answer, ...t }) => t
 

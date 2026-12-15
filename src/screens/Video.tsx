@@ -113,13 +113,15 @@ export default function Video() {
       )}
 
       <div className="spacer" />
-      <button className="btn btn--primary btn--oyu" disabled={busy || !lesson} onClick={done}>
-        <Oyu variant="faint" />
-        <span>Тестке өту</span>
-      </button>
-      <button className="sheet__link" onClick={() => navigate('/')}>
-        Артқа қайту
-      </button>
+      <div className="video-actions">
+        <button className="btn btn--primary btn--oyu" disabled={busy || !lesson} onClick={done}>
+          <Oyu variant="faint" />
+          <span>Тестке өту</span>
+        </button>
+        <button className="sheet__link" onClick={() => navigate('/')}>
+          Артқа қайту
+        </button>
+      </div>
 
       {viewer && (
         <div className="viewer" role="dialog" aria-modal="true" onClick={() => setViewer(null)}>

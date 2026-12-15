@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Field, Logo, Oyu, Slogan } from '../components/ui'
 import phoneIcon from '../assets/icons/phone.svg'
 import lockIcon from '../assets/icons/lock.svg'
@@ -8,6 +8,8 @@ import { signIn } from '../lib/api'
 
 export default function Login() {
   const navigate = useNavigate()
+  // ?next=/admin — вернуться туда, откуда отправили на вход
+  const next = useSearchParams()[0].get('next')
   const [phone, setPhone] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -22,7 +24,7 @@ export default function Login() {
     setError('')
     try {
       await signIn(phone, password)
-      navigate('/', { replace: true })
+      navigate(next?.startsWith('/') && !next.startsWith('//') ? next : '/', { replace: true })
     } catch {
       setError('Құпиясөз немесе нөмір қате')
     } finally {
@@ -31,7 +33,7 @@ export default function Login() {
   }
 
   return (
-    <form className="screen auth" onSubmit={onSubmit}>
+    <form className="screen auth auth--login" onSubmit={onSubmit}>
       <Oyu variant="light" />
       <div className="content auth__brand">
         <Logo />

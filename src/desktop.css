@@ -1,0 +1,381 @@
+/* Версия для компьютера — по макетам раздела WEB в Figma (1512 × 1024):
+   шапка с логотипом и статистикой, боковое меню, контент колонкой по центру,
+   нижние панели действий у урока и видео, окна ответа — полосой во всю ширину.
+   Граница та же, что в src/lib/useDesktop.ts. Мобильная вёрстка ниже 1024px не меняется. */
+@media (min-width: 1024px) {
+  :root {
+    --top: 76px; /* высота шапки */
+    --side: 210px; /* ширина бокового меню */
+    --frame: 1180px; /* ширина, в которую вписаны шапка и меню */
+    --edge: max(24px, calc((100vw - var(--frame)) / 2));
+  }
+
+  .app {
+    max-width: none;
+    box-shadow: none;
+  }
+
+  /* Колонка по центру. Окна и затемнение (fixed) остаются во всю ширину окна. */
+  .screen {
+    --col: 620px;
+    padding-left: max(24px, calc((100% - var(--col)) / 2));
+    padding-right: max(24px, calc((100% - var(--col)) / 2));
+  }
+  .screen--tabs {
+    padding-top: calc(var(--top) + 28px);
+    padding-bottom: 48px;
+    padding-left: max(calc(var(--edge) + var(--side) + 40px), calc((100% - var(--col)) / 2));
+  }
+
+  /* ---------- Шапка ---------- */
+  .topbar {
+    position: fixed;
+    z-index: 30;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: var(--top);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 0 var(--edge);
+    background: var(--white);
+    box-shadow: 0 2px 14px rgba(16, 76, 170, 0.08);
+  }
+  .topbar__logo {
+    display: flex;
+  }
+  .topbar .logo {
+    margin: 0;
+  }
+  .topbar .stats {
+    gap: 14px;
+  }
+
+  /* ---------- Боковое меню ---------- */
+  .navbar {
+    position: fixed;
+    z-index: 20;
+    top: calc(var(--top) + 28px);
+    left: var(--edge);
+    right: auto;
+    bottom: auto;
+    width: var(--side);
+    height: auto;
+    padding: 10px;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 4px;
+    background: var(--white);
+    border: 1px solid var(--grey-20);
+    border-radius: 14px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+  }
+  .navbar__item {
+    width: auto;
+    height: 40px;
+    padding: 0 10px;
+    justify-content: flex-start;
+    gap: 10px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    color: var(--grey-label);
+    text-decoration: none;
+  }
+  .navbar__item svg {
+    flex: none;
+    width: 20px;
+    height: 20px;
+  }
+  .navbar__item:hover {
+    background: var(--blue-10);
+  }
+  .navbar__item.active {
+    border-color: var(--blue);
+    color: var(--blue);
+  }
+  .navbar__label {
+    display: inline;
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  /* ---------- Главная ---------- */
+  .home {
+    --col: 760px;
+  }
+  .home .subject-bar,
+  .home .chapter__info {
+    max-width: 520px;
+  }
+  .banner {
+    height: 340px;
+  }
+  .banner__slogan,
+  .banner__slogan--right {
+    left: 32px;
+    right: auto;
+    top: 26px;
+    width: 440px;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    align-content: flex-start;
+    column-gap: 18px;
+    font-size: 64px;
+    line-height: 1.05;
+  }
+  .banner__hero,
+  .banner__hero--left {
+    left: auto;
+    right: 28px;
+    top: 10px;
+    width: 248px;
+    height: 330px;
+  }
+  .banner__lessons {
+    left: 32px;
+    right: auto;
+    top: auto;
+    bottom: 28px;
+    justify-content: flex-start;
+    gap: 22px;
+  }
+
+  /* ---------- Окна ---------- */
+  .sheet-backdrop {
+    max-width: none;
+  }
+  /* «Дұрыс / Қате жауап», «Ескерту»: полоса внизу — текст слева, кнопка справа */
+  .sheet:not(.sheet--white) {
+    max-width: none;
+    display: grid;
+    grid-template-columns: 1fr 280px;
+    grid-template-areas:
+      'head btn'
+      'foot btn';
+    align-items: center;
+    column-gap: 32px;
+    padding: 26px max(32px, calc((100% - 820px) / 2)) 30px;
+    border-radius: 0;
+  }
+  .sheet:not(.sheet--white) .sheet__head {
+    grid-area: head;
+  }
+  .sheet:not(.sheet--white) .sheet__btn {
+    grid-area: btn;
+    margin-top: 0;
+  }
+  .sheet:not(.sheet--white) .sheet__footer {
+    grid-area: foot;
+    margin-top: 6px;
+    text-align: left;
+  }
+  .sheet__head--avatar ~ .sheet__footer {
+    padding-left: 68px;
+  }
+  /* белые окна (подтверждения, формы, выбор предмета) — по центру экрана */
+  .sheet--white {
+    top: 50%;
+    bottom: auto;
+    width: min(480px, calc(100% - 48px));
+    max-width: none;
+    padding: 24px;
+    border-radius: 24px;
+    transform: translateY(-50%);
+    animation: fade 0.2s ease-out;
+  }
+  .sheet__handle {
+    display: none;
+  }
+  .streak-pop {
+    max-width: 420px;
+  }
+  .viewer {
+    max-width: none;
+  }
+  .overlay {
+    max-width: none;
+    padding: 40px max(24px, calc((100% - 620px) / 2));
+  }
+
+  /* ---------- Урок ---------- */
+  .task {
+    --col: 640px;
+    padding-bottom: 130px;
+  }
+  .task-prompt {
+    margin-top: 48px;
+    font-size: 32px;
+    text-align: center;
+  }
+  .task-question {
+    font-size: 30px;
+  }
+  .task-body {
+    width: 100%;
+    max-width: 520px;
+    align-self: center;
+  }
+  .task-image {
+    max-height: 280px;
+  }
+  .audio {
+    width: 100%;
+    max-width: 520px;
+    align-self: center;
+  }
+  .task-actions {
+    position: fixed;
+    z-index: 10;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: center;
+    justify-content: space-between;
+    padding: 22px max(32px, calc((100% - 820px) / 2));
+    background: var(--white);
+    border-top: 1px solid var(--grey-60);
+  }
+  .task-actions .btn {
+    width: 260px;
+  }
+  .task-actions .task-extra {
+    width: 290px;
+    margin-top: 0;
+  }
+
+  /* ---------- Видеоурок ---------- */
+  .screen:has(.video-actions) {
+    padding-bottom: 150px;
+  }
+  .video-title {
+    margin-top: 40px;
+    font-size: 32px;
+  }
+  .materials {
+    justify-content: center;
+  }
+  .video-actions {
+    position: fixed;
+    z-index: 10;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px 24px 22px;
+    background: var(--white);
+    border-top: 1px solid var(--grey-60);
+  }
+  .video-actions .btn {
+    width: 360px;
+  }
+
+  /* ---------- Результат ---------- */
+  .result {
+    --col: 720px;
+  }
+  .result__top {
+    padding-top: 72px;
+  }
+  .result__close {
+    left: var(--edge);
+    top: 24px;
+  }
+  .result__stars {
+    width: 70%;
+    max-width: 900px;
+  }
+  .result__panel {
+    padding: 0 0 48px;
+    background: none;
+    border-radius: 0;
+  }
+  .result__card {
+    max-width: 640px;
+    margin: 0 auto 28px;
+    gap: 20px;
+  }
+  .result__stat {
+    padding: 22px 8px;
+    border: none;
+    border-radius: 22px;
+    background: var(--white);
+    box-shadow: 0 8px 24px rgba(16, 76, 170, 0.18);
+  }
+  .result__stat b {
+    font-size: 28px;
+  }
+  .result__panel .btn {
+    max-width: 360px;
+    margin: 0 auto;
+  }
+  /* на цветном фоне — белая кнопка, иначе синяя кнопка сливается с синим фоном */
+  .result__panel .btn--primary {
+    background: var(--white);
+    color: var(--blue);
+    box-shadow: 0 6px 18px rgba(0, 40, 110, 0.2);
+  }
+  .result--yellow .result__panel .btn--primary {
+    color: var(--yellow);
+  }
+  .result--orange .result__panel .btn--primary {
+    color: #ff6b00;
+  }
+  .result__panel .sheet__link {
+    color: var(--white);
+  }
+
+  /* ---------- Вход и регистрация ---------- */
+  .auth {
+    --col: 400px;
+  }
+  .auth--login {
+    justify-content: center;
+    background: linear-gradient(180deg, #0a8cff 0%, #0066d6 100%);
+    color: var(--white);
+  }
+  .auth--login .oyu {
+    opacity: 0.35;
+  }
+  .auth--login .logo {
+    box-shadow: 0 0 0 6px var(--white);
+  }
+  .auth--login .slogan {
+    background: none;
+    color: var(--white);
+  }
+  .auth--login .field__label,
+  .auth--login .auth__forgot,
+  .auth--login .link {
+    color: var(--white);
+  }
+  .auth--login .link b {
+    color: var(--white);
+    text-decoration: underline;
+  }
+  .auth--login .spacer {
+    flex: 0 0 32px;
+  }
+  .auth--login .btn--primary {
+    background: #1a8dff;
+    box-shadow: 0 6px 18px rgba(0, 40, 110, 0.25);
+  }
+
+  /* ---------- Профиль ---------- */
+  .profile {
+    --col: 640px;
+  }
+  .profile-hero {
+    margin: 0;
+    padding: 28px 16px;
+    border-radius: 16px;
+  }
+}

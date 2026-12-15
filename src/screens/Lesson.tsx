@@ -209,20 +209,23 @@ export default function Lesson({ weekly = false }: { weekly?: boolean }) {
 
       <div className="spacer" />
       {checkError && <p className="error-text">Байланыс қатесі. Қайталап көріңіз.</p>}
-      <button className="btn btn--primary btn--oyu" disabled={!ready || busy || !!result} onClick={() => check()}>
-        <Oyu variant="faint" />
-        <span>Тексеру</span>
-      </button>
-      <div className="task-extra">
-        <button onClick={() => navigate(`/lesson/${task.lesson_id}/video`)}>
-          Видео
-          <span className="task-extra__play">
-            <IconPlay size={14} />
-          </span>
+      {/* на компьютере — нижняя панель: «Видео / Жауабы» слева, «Тексеру» справа */}
+      <div className="task-actions">
+        <button className="btn btn--primary btn--oyu" disabled={!ready || busy || !!result} onClick={() => check()}>
+          <Oyu variant="faint" />
+          <span>Тексеру</span>
         </button>
-        <button onClick={() => check(true)} disabled={busy || !!result}>
-          Жауабы
-        </button>
+        <div className="task-extra">
+          <button onClick={() => navigate(`/lesson/${task.lesson_id}/video`)}>
+            Видео
+            <span className="task-extra__play">
+              <IconPlay size={14} />
+            </span>
+          </button>
+          <button onClick={() => check(true)} disabled={busy || !!result}>
+            Жауабы
+          </button>
+        </div>
       </div>
 
       {result && (

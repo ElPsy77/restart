@@ -25,6 +25,9 @@ const DEVICES = [
   { dir: 'screenshots/android-phone', width: 405, height: 720, scale: 8 / 3, size: [1080, 1920] },
 ]
 
+// версия для компьютера — только для проверки: npm run screenshots -- --check <папка> --desktop
+const DESKTOP = { dir: 'desktop', width: 1440, height: 900, scale: 1, size: [1440, 900], mobile: false }
+
 const MATCH_PAIRS = [
   ['apple', 'алма'],
   ['banana', 'банан'],
@@ -117,7 +120,42 @@ const FLOWS = [
 ]
 
 // Экраны только для проверки (--check): в магазины не идут
+const ADMIN_FLOWS = [
+  { path: '/admin', ready: '.adm-card b', run: (page, snap) => snap('admin-overview') },
+  { path: '/admin/content', ready: '.adm-table tbody tr', run: (page, snap) => snap('admin-subjects') },
+  { path: '/admin/content/s/1', ready: '.adm-table tbody tr', run: (page, snap) => snap('admin-chapters') },
+  {
+    path: '/admin/content/l/1',
+    ready: '.adm-table tbody tr',
+    run: async (page, snap) => {
+      await snap('admin-lesson')
+      await page.click('.adm-table .adm-link', 'Изменить')
+      await page.waitFor('.adm-modal')
+      await snap('admin-task-editor')
+    },
+  },
+  { path: '/admin/news', ready: '.adm-table tbody tr', run: (page, snap) => snap('admin-news') },
+  { path: '/admin/notifications', ready: '.adm-table tbody tr', run: (page, snap) => snap('admin-notifications') },
+  { path: '/admin/reports', ready: '.adm-table tbody tr', run: (page, snap) => snap('admin-reports') },
+  { path: '/admin/withdrawals', ready: '.adm-table tbody tr', run: (page, snap) => snap('admin-withdrawals') },
+  { path: '/admin/students', ready: '.adm-table tbody tr', run: (page, snap) => snap('admin-students') },
+]
+
 const CHECK_FLOWS = [
+  ...ADMIN_FLOWS,
+  {
+    // окно должно появиться внизу видимой части, даже когда главная прокручена
+    path: '/',
+    ready: '.banner',
+    run: async (page, snap) => {
+      await page.eval(`document.querySelector('.home').scrollTop = 99999`)
+      await page.eval(`document.querySelectorAll('.lesson-btn.current')[1].click()`)
+      await page.waitFor('.sheet')
+      await snap('home-scrolled-sheet')
+    },
+  },
+  { path: '/login', anon: true, ready: '.auth--login', run: (page, snap) => snap('login') },
+  { path: '/register', anon: true, ready: '.auth .field', run: (page, snap) => snap('register') },
   {
     path: '/news',
     ready: '.news-card',
@@ -404,13 +442,20 @@ async function main() {
         const raw =
           request.postData ??
           (request.postDataEntries ?? []).map((e) => Buffer.from(e.bytes ?? '', 'base64').toString('utf8')).join('')
-        const { status, data } = respond({ url: request.url, headers: request.headers, body: raw ? JSON.parse(raw) : null })
+        const { status, data, headers = {} } = respond({
+          method: request.method,
+          url: request.url,
+          headers: request.headers,
+          body: raw ? JSON.parse(raw) : null,
+        })
         await cdp.send('Fetch.fulfillRequest', {
           requestId,
           responseCode: status,
           responseHeaders: [
             { name: 'Content-Type', value: 'application/json; charset=utf-8' },
             { name: 'Access-Control-Allow-Origin', value: '*' },
+            { name: 'Access-Control-Expose-Headers', value: 'Content-Range' },
+            ...Object.entries(headers).map(([name, value]) => ({ name, value: String(value) })),
           ],
           body: data == null ? '' : Buffer.from(JSON.stringify(data)).toString('base64'),
         })
@@ -424,7 +469,8 @@ async function main() {
     await cdp.send('Page.addScriptToEvaluateOnNewDocument', {
       source: `
         if (location.origin === ${JSON.stringify(origin)}) {
-          localStorage.setItem(${JSON.stringify(storageKey)}, ${JSON.stringify(JSON.stringify(demoSession()))})
+          if (sessionStorage.getItem('restart.anon')) localStorage.removeItem(${JSON.stringify(storageKey)})
+          else localStorage.setItem(${JSON.stringify(storageKey)}, ${JSON.stringify(JSON.stringify(demoSession()))})
           localStorage.setItem('restart.subject', '1')
           document.addEventListener('DOMContentLoaded', () => {
             const s = document.createElement('style')
@@ -439,9 +485,13 @@ async function main() {
         width: device.width,
         height: device.height,
         deviceScaleFactor: device.scale,
-        mobile: true,
+        mobile: device.mobile ?? true,
       })
       for (const flow of flows) {
+        // anon — экран без входа в аккаунт (вход, регистрация)
+        await cdp.send('Page.navigate', { url: base })
+        await page.waitFor('#root')
+        await page.eval(flow.anon ? `sessionStorage.setItem('restart.anon', '1')` : `sessionStorage.removeItem('restart.anon')`)
         await cdp.send('Page.navigate', { url: new URL(flow.path, base).href })
         await page.waitFor(flow.ready)
         await page.settle()
@@ -454,7 +504,10 @@ async function main() {
 
     if (checkDir) {
       console.log(`проверка → ${checkDir}`)
-      await runFlows([...FLOWS, ...CHECK_FLOWS], DEVICES[0], checkDir)
+      // --only <текст>: только сценарии, в адресе которых есть этот текст (например, --only admin)
+      const only = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1] : ''
+      const flows = [...FLOWS, ...CHECK_FLOWS].filter((f) => f.path.includes(only))
+      await runFlows(flows, process.argv.includes('--desktop') ? DESKTOP : DEVICES[0], checkDir)
       return
     }
 

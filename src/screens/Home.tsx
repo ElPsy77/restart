@@ -10,6 +10,7 @@ import playBlue from '../assets/icons/play-blue.svg'
 import playYellow from '../assets/icons/play-yellow.svg'
 import shadowEllipse from '../assets/img/shadow-ellipse.svg'
 import { useAuth } from '../lib/auth'
+import { useDesktop } from '../lib/useDesktop'
 import { getChapters, getProgress, getSubjects } from '../lib/api'
 import { CHARACTERS } from '../lib/characters'
 import type { Chapter, Lesson, LessonProgress, Subject } from '../lib/types'
@@ -18,6 +19,7 @@ const SUBJECT_KEY = 'restart.subject'
 
 export default function Home() {
   const { profile } = useAuth()
+  const desktop = useDesktop()
   const navigate = useNavigate()
   const [subjects, setSubjects] = useState<Subject[]>([])
   const [subjectId, setSubjectId] = useState<number | null>(() => Number(localStorage.getItem(SUBJECT_KEY)) || null)
@@ -63,7 +65,8 @@ export default function Home() {
   return (
     <>
       <div className="screen screen--tabs home">
-        <TopStats profile={profile} />
+        {/* на компьютере статистика — в шапке */}
+        {!desktop && <TopStats profile={profile} />}
 
         <button className="subject-bar" onClick={() => setPicker(true)}>
           <img src={burgerIcon} alt="" width={32} height={30} />
