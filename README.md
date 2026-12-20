@@ -47,7 +47,7 @@
 - Версия для компьютера (по разделу WEB в Figma): шапка, боковое меню, контент колонкой по центру, панели действий внизу
 - Админка для контента — `/admin` (см. ниже)
 
-**Пока нет:** код подтверждения из WhatsApp (нужен платный провайдер), восстановление пароля по коду, подписка и оплата курсов, недельный кэшбэк и бонусный урок (нужны правила начисления денег), push-уведомления на телефон.
+**Пока нет:** код подтверждения из WhatsApp (нужен платный провайдер), восстановление пароля по коду, подписка и оплата курсов, недельный кэшбэк и бонусный урок (нужны правила начисления денег).
 
 ## Запуск локально
 
@@ -105,6 +105,25 @@ select id from public.profiles where phone = '77001234567';  -- номер бе�
 
 Файлы (PDF, картинки, аудио) удобно хранить в Supabase Storage в публичном бакете и вставлять полные ссылки. Демо-файлы лежат в `public/demo/`.
 
+## Напоминания о стрике
+
+Профиль → «Стрик туралы еске салу». Если ученик в этот день не прошёл урок, в 19:00 приходит напоминание: «🔥 Стрикіңді сақта!» (стрик ещё можно спасти) или «Бүгін бір сабақ өтіп, жаңа стрик баста!».
+
+- **Android/iOS-приложение** — локальные уведомления (`@capacitor/local-notifications`): телефон сам планирует их на 7 дней вперёд и пересчитывает при каждом открытии и после урока. Сервер, Firebase и ключи не нужны.
+- **Сайт/PWA** — Web Push: подписка браузера хранится в `push_subscriptions` (`0010_streak_push.sql`), pg_cron каждый день в 14:00 UTC (19:00 Алматы) вызывает edge-функцию `streak-reminders`. На iPhone Web Push работает только у сайта, добавленного на экран «Домой» (iOS 16.4+).
+
+Настройка Web Push (один раз, уже сделано для текущего проекта):
+1. Ключи VAPID: `deno run https://jsr.io/@negrel/webpush/0.5.0/cmd/generate-vapid-keys.ts > vapid.json` (в git не класть). Публичный ключ («application server key» в выводе) — в `VAPID_PUBLIC_KEY` в `src/lib/push.ts` (или переменная `VITE_VAPID_PUBLIC_KEY`).
+2. Supabase → Edge Functions → Secrets: `VAPID_KEYS` = содержимое `vapid.json`, `CRON_SECRET` = случайная строка.
+3. SQL Editor (секреты не попадают в миграции):
+   ```sql
+   select vault.create_secret('https://<project-ref>.supabase.co', 'project_url');
+   select vault.create_secret('<тот же CRON_SECRET>', 'streak_cron_secret');
+   ```
+4. Проверка без отправки: `select net.http_post(url := '<project_url>/functions/v1/streak-reminders', headers := jsonb_build_object('Authorization', 'Bearer <CRON_SECRET>', 'Content-Type', 'application/json'), body := '{"dry_run": true}'::jsonb);`, ответ — в `net._http_response`.
+
+Тесты функции: `deno test --allow-net supabase/functions/streak-reminders/` (в том числе настоящая отправка в локальный «push-сервис» с расшифровкой).
+
 ## Публикация
 
 ### 1. Сайт (PWA)
@@ -156,7 +175,7 @@ src/
   assets/       картинки и иконки из Figma
 supabase/
   migrations/   схема БД и демо-контент
-  functions/    register, delete-account (Edge Functions)
+  functions/    register, delete-account, streak-reminders (Edge Functions)
 assets/         исходники иконки и сплэша для `npm run icons`
 android/ ios/   нативные проекты Capacitor
 ```

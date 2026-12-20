@@ -1,5 +1,6 @@
 import { supabase } from './supabase'
 import { normalizePhone, phoneToEmail } from './phone'
+import { forgetDevice } from './push'
 import type {
   AppNotification,
   Chapter,
@@ -60,12 +61,14 @@ export async function register(input: RegisterInput) {
 }
 
 export async function signOut() {
+  await forgetDevice({ server: true })
   await supabase.auth.signOut()
 }
 
 export async function deleteAccount() {
   const { error } = await supabase.functions.invoke('delete-account', { method: 'POST' })
   if (error) throw new Error('delete_failed')
+  await forgetDevice({ server: false })
   await supabase.auth.signOut({ scope: 'local' })
 }
 

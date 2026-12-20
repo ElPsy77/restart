@@ -11,6 +11,11 @@ const config: CapacitorConfig = {
       backgroundColor: '#0082ff',
       showSpinner: false,
     },
+    // Напоминания о стрике в приложении (планируются на устройстве)
+    LocalNotifications: {
+      smallIcon: 'ic_stat_fire',
+      iconColor: '#FF791D',
+    },
   },
 }
 

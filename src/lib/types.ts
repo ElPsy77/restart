@@ -12,6 +12,7 @@ export interface Profile {
   points: number
   multiplier: number
   balance: number
+  last_active_date: string | null
 }
 
 export interface Subject {
