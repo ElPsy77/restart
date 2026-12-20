@@ -74,17 +74,61 @@ language sql stable security definer set search_path = '' as $$
   order by s.id;
 $$;
 
+-- Ключи и секрет хранятся в Vault и создаются сами, руками их никуда вписывать не нужно:
+--   streak_cron_secret — случайная строка, создаётся этой миграцией; pg_cron шлёт её функции;
+--   vapid_keys / vapid_public_key — ключи Web Push, их создаёт edge-функция при первом запуске.
+-- Читать секреты может только service_role (edge-функция), публичный ключ — любой ученик.
+do $$
+begin
+  if to_regclass('vault.secrets') is null then
+    raise notice 'Vault недоступен: секрет для расписания не создан';
+    return;
+  end if;
+  if not exists (select 1 from vault.secrets where name = 'streak_cron_secret') then
+    perform vault.create_secret(
+      replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''),
+      'streak_cron_secret', 'Restart: секрет вызова edge-функции streak-reminders из pg_cron');
+  end if;
+end $$;
+
+create or replace function public.push_server_config()
+returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object(
+    'cron_secret', (select decrypted_secret from vault.decrypted_secrets where name = 'streak_cron_secret'),
+    'vapid_keys', (select decrypted_secret from vault.decrypted_secrets where name = 'vapid_keys'));
+$$;
+
+-- Сохранить ключи VAPID один раз: от них зависят все подписки, поэтому не перезаписываем.
+create or replace function public.push_save_vapid_keys(p_keys text, p_public_key text)
+returns boolean
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform pg_advisory_xact_lock(hashtext('restart.vapid_keys'));
+  if exists (select 1 from vault.secrets where name = 'vapid_keys') then return false; end if;
+  perform vault.create_secret(p_keys, 'vapid_keys', 'Restart: ключи VAPID для Web Push (JWK)');
+  perform vault.create_secret(p_public_key, 'vapid_public_key', 'Restart: публичный ключ VAPID (applicationServerKey)');
+  return true;
+end $$;
+
+create or replace function public.push_public_key()
+returns text
+language sql stable security definer set search_path = '' as $$
+  select decrypted_secret from vault.decrypted_secrets where name = 'vapid_public_key';
+$$;
+
 revoke execute on function public.save_push_subscription(text, text, text, text),
-  public.delete_push_subscription(text) from public, anon;
+  public.delete_push_subscription(text), public.push_public_key() from public, anon;
 grant execute on function public.save_push_subscription(text, text, text, text),
-  public.delete_push_subscription(text) to authenticated;
-revoke execute on function public.push_reminder_targets() from public, anon, authenticated;
-grant execute on function public.push_reminder_targets() to service_role;
+  public.delete_push_subscription(text), public.push_public_key() to authenticated;
+revoke execute on function public.push_reminder_targets(), public.push_server_config(),
+  public.push_save_vapid_keys(text, text) from public, anon, authenticated;
+grant execute on function public.push_reminder_targets(), public.push_server_config(),
+  public.push_save_vapid_keys(text, text) to service_role;
 
 -- Расписание: каждый день в 14:00 UTC вызвать edge-функцию.
--- Адрес проекта и секрет вызова лежат в Vault (их кладут отдельно, не в репозиторий):
+-- Адрес проекта лежит в Vault (кладут один раз, это не секрет):
 --   select vault.create_secret('https://<project-ref>.supabase.co', 'project_url');
---   select vault.create_secret('<тот же CRON_SECRET, что у функции>', 'streak_cron_secret');
 -- Где pg_cron/pg_net нет (локальная база), этот шаг пропускается.
 do $outer$
 begin

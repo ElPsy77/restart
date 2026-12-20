@@ -1,6 +1,6 @@
 // deno test supabase/functions/streak-reminders/
 import { assertEquals } from "jsr:@std/assert@1";
-import { authorized, type Deps, type Message, messageFor, run, type SendResult, type Target } from "./handler.ts";
+import { authorized, type Deps, ensureVapidKeys, type Message, messageFor, run, type SendResult, type Target } from "./handler.ts";
 
 const NOW = new Date("2026-12-20T14:00:00Z");
 
@@ -89,4 +89,28 @@ Deno.test("доступ только с верным секретом", () => {
   assertEquals(authorized("s3cret-value", "s3cret-value"), false);
   assertEquals(authorized(null, "s3cret-value"), false);
   assertEquals(authorized("Bearer ", ""), false);
+});
+
+Deno.test("ключи VAPID: есть — берутся как есть, нет — создаются один раз", async () => {
+  let stored: string | null = "existing";
+  let generated = 0;
+  const store = {
+    read: () => Promise.resolve(stored),
+    save: (k: string) => {
+      stored ??= k;
+      return Promise.resolve();
+    },
+    generate: () => {
+      generated++;
+      return Promise.resolve({ keys: `new${generated}`, publicKey: "pub" });
+    },
+  };
+  assertEquals(await ensureVapidKeys(store), "existing");
+  assertEquals(generated, 0);
+  stored = null;
+  assertEquals(await ensureVapidKeys(store), "new1");
+  // параллельный запуск уже сохранил свои ключи: берём их, а не созданные сейчас
+  stored = null;
+  const racing = { ...store, save: () => ((stored = "winner"), Promise.resolve()) };
+  assertEquals(await ensureVapidKeys(racing), "winner");
 });

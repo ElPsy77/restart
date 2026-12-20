@@ -9,10 +9,15 @@ import { supabase } from './supabase'
 import { localSchedule } from './reminderSchedule'
 import type { Profile } from './types'
 
-// Публичный ключ VAPID (не секрет). Закрытая часть — секрет VAPID_KEYS у edge-функции.
-const VAPID_PUBLIC_KEY =
-  (import.meta.env.VITE_VAPID_PUBLIC_KEY as string | undefined) ||
-  'BClgUPkn1_R-xJjSmoarlS6O8sq--e2Dyu_35M3gS82LKxwW2_Ht5cyAIDd0Ekqh9w2MLE1VT5VDgZbAECbIhnY'
+// Публичный ключ VAPID берём из базы: ключи создаёт edge-функция и хранит в Vault.
+let publicKeyCache: Uint8Array<ArrayBuffer> | null = null
+async function vapidPublicKey(): Promise<Uint8Array<ArrayBuffer>> {
+  if (publicKeyCache) return publicKeyCache
+  const { data, error } = await supabase.rpc('push_public_key')
+  if (error || typeof data !== 'string' || !data) throw new ReminderError('failed')
+  publicKeyCache = keyBytes(data)
+  return publicKeyCache
+}
 
 const NATIVE_FLAG = 'restart.reminders'
 const NATIVE_IDS = [7001, 7002, 7003, 7004, 7005, 7006, 7007]
@@ -110,8 +115,7 @@ export async function enableReminders(profile: Profile) {
   if (support !== 'web') throw new ReminderError('unsupported')
 
   if (Notification.permission === 'denied') throw new ReminderError('denied')
-  const reg = await swRegistration()
-  const key = keyBytes(VAPID_PUBLIC_KEY)
+  const [reg, key] = await Promise.all([swRegistration(), vapidPublicKey()])
   let sub = await reg.pushManager.getSubscription()
   // подписка со старым ключом не сработает: переподписываемся
   if (sub && !sameKey(sub.options.applicationServerKey, key)) {
@@ -171,7 +175,7 @@ export async function syncReminders(profile: Profile) {
     if (support === 'web' && Notification.permission === 'granted') {
       const reg = await navigator.serviceWorker.getRegistration()
       const sub = await reg?.pushManager.getSubscription()
-      if (sub && sameKey(sub.options.applicationServerKey, keyBytes(VAPID_PUBLIC_KEY))) await saveSubscription(sub)
+      if (sub && sameKey(sub.options.applicationServerKey, await vapidPublicKey())) await saveSubscription(sub)
     }
   } catch {
     // не мешаем работе приложения

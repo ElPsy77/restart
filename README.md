@@ -112,15 +112,22 @@ select id from public.profiles where phone = '77001234567';  -- номер бе�
 - **Android/iOS-приложение** — локальные уведомления (`@capacitor/local-notifications`): телефон сам планирует их на 7 дней вперёд и пересчитывает при каждом открытии и после урока. Сервер, Firebase и ключи не нужны.
 - **Сайт/PWA** — Web Push: подписка браузера хранится в `push_subscriptions` (`0010_streak_push.sql`), pg_cron каждый день в 14:00 UTC (19:00 Алматы) вызывает edge-функцию `streak-reminders`. На iPhone Web Push работает только у сайта, добавленного на экран «Домой» (iOS 16.4+).
 
-Настройка Web Push (один раз, уже сделано для текущего проекта):
-1. Ключи VAPID: `deno run https://jsr.io/@negrel/webpush/0.5.0/cmd/generate-vapid-keys.ts > vapid.json` (в git не класть). Публичный ключ («application server key» в выводе) — в `VAPID_PUBLIC_KEY` в `src/lib/push.ts` (или переменная `VITE_VAPID_PUBLIC_KEY`).
-2. Supabase → Edge Functions → Secrets: `VAPID_KEYS` = содержимое `vapid.json`, `CRON_SECRET` = случайная строка.
-3. SQL Editor (секреты не попадают в миграции):
-   ```sql
-   select vault.create_secret('https://<project-ref>.supabase.co', 'project_url');
-   select vault.create_secret('<тот же CRON_SECRET>', 'streak_cron_secret');
-   ```
-4. Проверка без отправки: `select net.http_post(url := '<project_url>/functions/v1/streak-reminders', headers := jsonb_build_object('Authorization', 'Bearer <CRON_SECRET>', 'Content-Type', 'application/json'), body := '{"dry_run": true}'::jsonb);`, ответ — в `net._http_response`.
+Ключи вписывать никуда не нужно: секрет вызова функции создаёт миграция (Vault, `streak_cron_secret`), ключи VAPID функция создаёт сама при первом запуске и тоже кладёт в Vault, приложение берёт публичный ключ через `push_public_key()`. Один раз на проект нужен только адрес для расписания (это не секрет):
+
+```sql
+select vault.create_secret('https://<project-ref>.supabase.co', 'project_url');
+```
+
+Проверка без отправки (заодно создаёт ключи, если их ещё нет) — в SQL Editor:
+
+```sql
+select net.http_post(
+  url := (select decrypted_secret from vault.decrypted_secrets where name = 'project_url') || '/functions/v1/streak-reminders',
+  headers := jsonb_build_object('Content-Type', 'application/json', 'Authorization',
+    'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'streak_cron_secret')),
+  body := '{"dry_run": true}'::jsonb);
+-- ответ: select status_code, content from net._http_response order by id desc limit 1;
+```
 
 Тесты функции: `deno test --allow-net supabase/functions/streak-reminders/` (в том числе настоящая отправка в локальный «push-сервис» с расшифровкой).
 

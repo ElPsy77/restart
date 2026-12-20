@@ -2,6 +2,15 @@
 import * as webpush from "jsr:@negrel/webpush@0.5.0";
 import type { Message, SendResult, Target } from "./handler.ts";
 
+// Новая пара ключей: JSON для хранения и публичный ключ для браузера (applicationServerKey).
+export async function generateVapidKeys() {
+  const keys = await webpush.generateVapidKeys({ extractable: true });
+  return {
+    keys: JSON.stringify(await webpush.exportVapidKeys(keys)),
+    publicKey: await webpush.exportApplicationServerKey(keys),
+  };
+}
+
 export async function webPushSender(vapidKeysJson: string, contact: string) {
   const vapidKeys = await webpush.importVapidKeys(JSON.parse(vapidKeysJson), { extractable: false });
   const server = await webpush.ApplicationServer.new({ contactInformation: contact, vapidKeys });

@@ -95,6 +95,22 @@ export async function run(deps: Deps, opts: { dryRun?: boolean } = {}): Promise<
   return { targets: targets.length, sent: sent.length, gone: gone.length, failed };
 }
 
+// Ключи VAPID создаются при первом запуске и хранятся в Vault (push_save_vapid_keys).
+// Если два запуска создали ключи одновременно, сохраняются одни, и оба берут их.
+export interface KeyStore {
+  read(): Promise<string | null>;
+  save(keys: string, publicKey: string): Promise<void>;
+  generate(): Promise<{ keys: string; publicKey: string }>;
+}
+
+export async function ensureVapidKeys(store: KeyStore): Promise<string> {
+  const existing = await store.read();
+  if (existing) return existing;
+  const fresh = await store.generate();
+  await store.save(fresh.keys, fresh.publicKey);
+  return (await store.read()) ?? fresh.keys;
+}
+
 // Сравнение секрета за одинаковое время, чтобы его нельзя было подобрать по задержке.
 export function authorized(header: string | null, secret: string): boolean {
   if (!secret || !header?.startsWith("Bearer ")) return false;

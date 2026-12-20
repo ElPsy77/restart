@@ -3,9 +3,8 @@
 // deno test --allow-net supabase/functions/streak-reminders/
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { decodeBase64Url, encodeBase64Url } from "jsr:@std/encoding@1/base64url";
-import * as webpush from "jsr:@negrel/webpush@0.5.0";
 import type { Message, Target } from "./handler.ts";
-import { webPushSender } from "./webpush.ts";
+import { generateVapidKeys, webPushSender } from "./webpush.ts";
 
 const te = new TextEncoder();
 const cat = (...parts: Uint8Array[]): Uint8Array<ArrayBuffer> => {
@@ -48,9 +47,8 @@ async function decrypt(body: Uint8Array, b: Awaited<ReturnType<typeof makeBrowse
 }
 
 Deno.test("Web Push: заголовки, расшифровка и коды ответа push-сервиса", async () => {
-  const vapid = await webpush.generateVapidKeys({ extractable: true });
-  const vapidJson = JSON.stringify(await webpush.exportVapidKeys(vapid));
-  const appServerKey = await webpush.exportApplicationServerKey(vapid);
+  // те же ключи, что функция создаёт при первом запуске
+  const { keys: vapidJson, publicKey: appServerKey } = await generateVapidKeys();
 
   const got: Array<{ path: string; headers: Headers; body: Uint8Array }> = [];
   const server = Deno.serve({ port: 0, hostname: "127.0.0.1", onListen() {} }, async (req) => {
