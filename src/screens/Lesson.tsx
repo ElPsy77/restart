@@ -5,7 +5,7 @@ import AudioPlayer from '../components/AudioPlayer'
 import ReportSheet from '../components/ReportSheet'
 import { IconClose, IconPlay, IconReload } from '../components/icons'
 import streakFire from '../assets/icons/streak-fire.svg'
-import { checkTask, completeLesson, completeWeeklyTest, getTasks, getTasksByIds, startWeeklyTest } from '../lib/api'
+import { checkTask, completeLesson, completeWeeklyTest, getLessonsWithIntro, getTasks, getTasksByIds, startWeeklyTest } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { randomMascot } from '../lib/characters'
 import type { CheckResult, ResultState, Task } from '../lib/types'
@@ -58,10 +58,19 @@ export default function Lesson({ weekly = false }: { weekly?: boolean }) {
   const [report, setReport] = useState(false)
   // поздравление со стриком перед экраном результата
   const [streakState, setStreakState] = useState<ResultState | null>(null)
+  // уроки, у которых есть видео или материалы: только для них показываем кнопку «Видео»
+  const [withIntro, setWithIntro] = useState<Set<number>>(new Set())
   // новый персонаж для каждого задания
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const mascot = useMemo(() => randomMascot(), [index])
   const home = weekly ? '/repeat' : '/'
+
+  useEffect(() => {
+    if (!tasks) return
+    getLessonsWithIntro([...new Set(tasks.map((t) => t.lesson_id))])
+      .then(setWithIntro)
+      .catch(() => {})
+  }, [tasks])
 
   useEffect(() => {
     let alive = true // ответ устаревшего запроса (повторный запуск эффекта) игнорируем
@@ -216,12 +225,14 @@ export default function Lesson({ weekly = false }: { weekly?: boolean }) {
           <span>Тексеру</span>
         </button>
         <div className="task-extra">
-          <button onClick={() => navigate(`/lesson/${task.lesson_id}/video`)}>
-            Видео
-            <span className="task-extra__play">
-              <IconPlay size={14} />
-            </span>
-          </button>
+          {withIntro.has(task.lesson_id) && (
+            <button onClick={() => navigate(`/lesson/${task.lesson_id}/video`)}>
+              Видео
+              <span className="task-extra__play">
+                <IconPlay size={14} />
+              </span>
+            </button>
+          )}
           <button onClick={() => check(true)} disabled={busy || !!result}>
             Жауабы
           </button>

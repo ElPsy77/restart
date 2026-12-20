@@ -268,10 +268,16 @@ export function respond({ method = 'GET', url, headers = {}, body }) {
     case '/rest/v1/profiles':
       return ok(one(profile))
     case '/rest/v1/subjects':
+      // приложение запрашивает предметы вместе с уроками, чтобы скрыть пустые
+      if (q.get('select')?.includes('chapters(')) {
+        return ok(subjects.map((s) => ({ ...s, chapters: chapters.filter((c) => c.subject_id === s.id).map((c) => ({ grade: null, lessons: c.lessons.map((l) => ({ id: l.id })) })) })))
+      }
       return ok(subjects)
     case '/rest/v1/chapters':
       return ok(chapters.filter((c) => String(c.subject_id) === eq('subject_id')))
     case '/rest/v1/lessons': {
+      const ids = q.get('id')?.match(/^in\.\((.*)\)$/)?.[1]?.split(',').map(Number)
+      if (ids) return ok(lessons.filter((l) => ids.includes(l.id)).map((l) => ({ id: l.id, video_url: l.video_url, materials: l.materials ?? [] })))
       const lesson = lessons.find((l) => String(l.id) === eq('id'))
       const chapter = lesson && chapters.find((c) => c.id === lesson.chapter_id)
       const row = lesson && { ...lesson, materials: lesson.materials ?? [], chapters: { number: chapter.number, topic_number: chapter.topic_number } }

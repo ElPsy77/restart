@@ -79,15 +79,23 @@ export async function updateProfile(userId: string, patch: Partial<Pick<Profile,
   unwrap(await supabase.from('profiles').update(patch).eq('id', userId))
 }
 
-export async function getSubjects(): Promise<Subject[]> {
-  return unwrap(await supabase.from('subjects').select('id, slug, title, icon').order('sort'))
+// Только предметы, в которых для этого класса есть хотя бы один урок:
+// пустые предметы (например, только что созданные в админке) ученикам не показываем.
+export async function getSubjects(grade: number): Promise<Subject[]> {
+  type Row = Subject & { chapters: { grade: number | null; lessons: { id: number }[] }[] }
+  const rows = unwrap(
+    await supabase.from('subjects').select('id, slug, title, icon, chapters(grade, lessons(id))').order('sort'),
+  ) as Row[]
+  return rows
+    .filter((s) => s.chapters.some((c) => (c.grade == null || c.grade === grade) && c.lessons.length > 0))
+    .map(({ id, slug, title, icon }) => ({ id, slug, title, icon }))
 }
 
 export async function getChapters(subjectId: number, grade: number): Promise<Chapter[]> {
   const rows = unwrap(
     await supabase
       .from('chapters')
-      .select('id, subject_id, number, topic_number, title, slogan, character, color, lessons(id, chapter_id, number, title, video_url, reward)')
+      .select('id, subject_id, number, topic_number, title, slogan, character, color, lessons(id, chapter_id, number, title, video_url, reward, materials)')
       .eq('subject_id', subjectId)
       .or(`grade.is.null,grade.eq.${grade}`)
       .order('sort'),
@@ -146,6 +154,16 @@ export interface LessonWithChapter extends Lesson {
 
 export async function getLesson(id: number): Promise<LessonWithChapter> {
   return unwrap(await supabase.from('lessons').select('*, chapters(number, topic_number)').eq('id', id).single())
+}
+
+// Есть ли у урока что показать до заданий: видео или материалы
+export const hasIntro = (l: Pick<Lesson, 'video_url' | 'materials'>) => !!l.video_url || (l.materials?.length ?? 0) > 0
+
+// id уроков с видео или материалами — для кнопки «Видео» на экране заданий
+export async function getLessonsWithIntro(ids: number[]): Promise<Set<number>> {
+  if (ids.length === 0) return new Set()
+  const rows = unwrap(await supabase.from('lessons').select('id, video_url, materials').in('id', ids)) as Pick<Lesson, 'id' | 'video_url' | 'materials'>[]
+  return new Set(rows.filter(hasIntro).map((l) => l.id))
 }
 
 export async function getLessonProgress(lessonId: number): Promise<LessonProgress | null> {
