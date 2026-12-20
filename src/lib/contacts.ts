@@ -1,7 +1,7 @@
 // Контакты, которые видят пользователи: политика конфиденциальности, условия,
 // страница удаления аккаунта и экран восстановления пароля.
 // Тот же email укажите в Google Play Console и App Store Connect.
-export const SUPPORT_EMAIL = ''
+export const SUPPORT_EMAIL = 'makjikkarimbaev@gmail.com'
 
 export const SITE_URL = 'https://restart-delta-six.vercel.app'
 

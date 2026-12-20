@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Oyu } from '../components/ui'
-import { IconCheck, IconClose, IconPlay } from '../components/icons'
+import { IconCheck, IconClose } from '../components/icons'
 import docIcon from '../assets/icons/file-doc.svg'
 import imageIcon from '../assets/icons/file-image.svg'
 import { getLesson, getLessonProgress, markVideoWatched, type LessonWithChapter } from '../lib/api'
@@ -69,26 +69,23 @@ export default function Video() {
         </p>
       )}
 
-      <div className="video">
-        {yt ? (
+      {yt ? (
+        <div className="video">
           <iframe
             src={`https://www.youtube-nocookie.com/embed/${yt}`}
             title="Видеосабақ"
             allow="accelerometer; autoplay; encrypted-media; picture-in-picture"
             allowFullScreen
           />
-        ) : lesson?.video_url ? (
+        </div>
+      ) : lesson?.video_url ? (
+        <div className="video">
           <video src={lesson.video_url} controls playsInline />
-        ) : (
-          <div className="video__empty">
-            <Oyu variant="white" />
-            <span className="video__play">
-              <IconPlay size={36} />
-            </span>
-            <p>Бейне жақында қосылады</p>
-          </div>
-        )}
-      </div>
+        </div>
+      ) : (
+        // у урока нет видео: без заглушки «скоро», сразу предлагаем материалы или задания
+        lesson && materials.length === 0 && <p className="hint">Бұл сабақта бейне жоқ. Тапсырмаларға өте беріңіз!</p>
+      )}
 
       {materials.length > 0 && (
         <div className="materials">

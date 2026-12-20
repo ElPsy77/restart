@@ -11,7 +11,7 @@ import playYellow from '../assets/icons/play-yellow.svg'
 import shadowEllipse from '../assets/img/shadow-ellipse.svg'
 import { useAuth } from '../lib/auth'
 import { useDesktop } from '../lib/useDesktop'
-import { getChapters, getProgress, getSubjects } from '../lib/api'
+import { getChapters, getProgress, getSubjects, hasIntro } from '../lib/api'
 import { CHARACTERS } from '../lib/characters'
 import type { Chapter, Lesson, LessonProgress, Subject } from '../lib/types'
 
@@ -30,13 +30,20 @@ export default function Home() {
   const [report, setReport] = useState(false)
   const [error, setError] = useState('')
 
+  const grade = profile?.grade
+
   useEffect(() => {
-    getSubjects()
+    if (grade == null) return
+    getSubjects(grade)
       .then((s) => {
         setSubjects(s)
+        if (s.length === 0) setChapters([])
         setSubjectId((cur) => (cur && s.some((x) => x.id === cur) ? cur : (s[0]?.id ?? null)))
       })
       .catch(() => setError('Деректерді жүктеу мүмкін болмады'))
+  }, [grade])
+
+  useEffect(() => {
     getProgress()
       .then((p) => setProgress(new Map(p.map((x) => [x.lesson_id, x]))))
       .catch(() => {})
@@ -58,7 +65,8 @@ export default function Home() {
   const isUnlocked = (chapter: Chapter, idx: number) => idx === 0 || progress.get(chapter.lessons[idx - 1].id)?.completed
 
   function openLesson(lesson: Lesson) {
-    if (!progress.get(lesson.id)?.video_watched) setNeedVideo(lesson)
+    // урок без видео и материалов открывается сразу, без экрана «Видеосабақ»
+    if (hasIntro(lesson) && !progress.get(lesson.id)?.video_watched) setNeedVideo(lesson)
     else navigate(`/lesson/${lesson.id}`)
   }
 
@@ -116,7 +124,7 @@ export default function Home() {
                         onClick={() => openLesson(lesson)}
                         aria-label={`Сабақ ${lesson.number}: ${lesson.title}`}
                       >
-                        {current && !p?.video_watched ? (
+                        {current && hasIntro(lesson) && !p?.video_watched ? (
                           <span className="lesson-btn__play">
                             <img src={yellow ? playYellow : playBlue} alt="" />
                           </span>
