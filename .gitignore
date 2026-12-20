@@ -36,3 +36,6 @@ android/app/src/main/assets/public
 .env
 .env.*
 !.env.example
+
+# lock-файл Deno от локального запуска тестов edge-функций
+deno.lock
