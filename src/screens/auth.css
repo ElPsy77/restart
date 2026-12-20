@@ -163,3 +163,36 @@
   flex-direction: column;
   overflow-y: auto;
 }
+
+/* Восстановление пароля */
+.reset-channels {
+  display: flex;
+  gap: 4px;
+  margin-top: 16px;
+  padding: 4px;
+  border-radius: var(--radius);
+  background: var(--grey-20);
+}
+.reset-channels button {
+  flex: 1;
+  padding: 10px;
+  border-radius: calc(var(--radius) - 2px);
+  font-weight: 600;
+  color: var(--grey-label);
+}
+.reset-channels button.on {
+  background: var(--white);
+  color: var(--blue);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+.reset-resend {
+  margin: 8px 0 16px auto;
+  padding: 0;
+  color: var(--blue);
+}
+.reset-resend:disabled {
+  color: var(--grey-80);
+}
+.auth .subtitle b {
+  white-space: nowrap;
+}

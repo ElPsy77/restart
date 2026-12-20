@@ -59,6 +59,52 @@ export async function register(input: RegisterInput) {
   await signIn(input.phone, input.password)
 }
 
+// ---------- Восстановление пароля по коду из SMS (edge-функция reset-password) ----------
+
+export type ResetChannel = 'sms' | 'whatsapp'
+
+// Ошибка edge-функции: message — код ошибки (wrong_code, wait…), data — остальные поля ответа
+export class FnError extends Error {
+  data: Record<string, unknown>
+  constructor(code: string, data: Record<string, unknown> = {}) {
+    super(code)
+    this.data = data
+  }
+}
+
+async function callResetFn<T>(body: Record<string, unknown>): Promise<T> {
+  const { data, error } = await supabase.functions.invoke('reset-password', { body })
+  if (error) {
+    let payload: Record<string, unknown> = {}
+    try {
+      payload = (await (error as { context?: Response }).context?.json()) ?? {}
+    } catch {
+      /* ignore */
+    }
+    throw new FnError(typeof payload.error === 'string' ? payload.error : 'network', payload)
+  }
+  return data as T
+}
+
+// Включено ли восстановление по SMS (заданы ли ключи провайдера). Любая ошибка = выключено.
+export async function getResetConfig(): Promise<{ enabled: boolean; channels: ResetChannel[] }> {
+  try {
+    const res = await callResetFn<{ enabled?: boolean; channels?: ResetChannel[] }>({ action: 'config' })
+    return { enabled: !!res?.enabled, channels: res?.channels ?? [] }
+  } catch {
+    return { enabled: false, channels: [] }
+  }
+}
+
+export async function sendResetCode(phone: string, channel: ResetChannel): Promise<{ retryAfter: number }> {
+  const res = await callResetFn<{ retry_after?: number }>({ action: 'send', phone: normalizePhone(phone), channel })
+  return { retryAfter: res?.retry_after ?? 60 }
+}
+
+export async function resetPassword(phone: string, code: string, password: string) {
+  await callResetFn({ action: 'reset', phone: normalizePhone(phone), code, password })
+}
+
 export async function signOut() {
   await supabase.auth.signOut()
 }
