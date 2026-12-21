@@ -54,10 +54,15 @@
   border-top: 1.33px solid var(--grey-60);
 }
 
-/* Баннер раздела */
+/* Баннер раздела. Слоган и кнопки уроков — в потоке: длинный слоган (или его перевод)
+   не наезжает на кнопки, а сначала уменьшается (useFitText), а потом растягивает баннер. */
 .banner {
   position: relative;
-  height: 358px;
+  min-height: 358px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 31px 0 30px;
   border-radius: 16px;
   overflow: hidden;
   color: var(--white);
@@ -76,10 +81,12 @@
   background: var(--purple);
 }
 .banner__slogan {
-  position: absolute;
-  left: 14px;
-  top: 31px;
-  width: 276px;
+  --fit-min: 26px;
+  position: relative;
+  /* высота до кнопок уроков (они с 264px) */
+  --fit-height: 217px;
+  /* справа — место под героя: он закрывает только край слов, как в макете */
+  margin: 0 108px 0 14px;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -87,14 +94,14 @@
   font-weight: 700;
   font-size: clamp(44px, 14vw, 58px);
   line-height: 1.12;
+  text-align: right;
   text-transform: uppercase;
   letter-spacing: -0.5px;
 }
 .banner__slogan--right {
-  left: auto;
-  right: 26px;
-  width: 245px;
+  margin: 0 26px 0 127px;
   align-items: flex-start;
+  text-align: left;
 }
 .banner__hero {
   position: absolute;
@@ -123,10 +130,9 @@
   height: 21px;
 }
 .banner__lessons {
-  position: absolute;
-  left: 33px;
-  right: 33px;
-  top: 264px;
+  position: relative;
+  margin-top: auto;
+  padding: 0 33px;
   display: flex;
   justify-content: space-between;
 }
