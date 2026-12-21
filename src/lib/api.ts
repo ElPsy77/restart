@@ -59,9 +59,7 @@ export async function register(input: RegisterInput) {
   await signIn(input.phone, input.password)
 }
 
-// ---------- Восстановление пароля по коду из SMS (edge-функция reset-password) ----------
-
-export type ResetChannel = 'sms' | 'whatsapp'
+// ---------- Восстановление пароля через Telegram-бота (edge-функция reset-password) ----------
 
 // Ошибка edge-функции: message — код ошибки (wrong_code, wait…), data — остальные поля ответа
 export class FnError extends Error {
@@ -86,19 +84,20 @@ async function callResetFn<T>(body: Record<string, unknown>): Promise<T> {
   return data as T
 }
 
-// Включено ли восстановление по SMS (заданы ли ключи провайдера). Любая ошибка = выключено.
-export async function getResetConfig(): Promise<{ enabled: boolean; channels: ResetChannel[] }> {
+// Включено ли восстановление (задан ли токен бота). Любая ошибка = выключено.
+export async function getResetConfig(): Promise<{ enabled: boolean }> {
   try {
-    const res = await callResetFn<{ enabled?: boolean; channels?: ResetChannel[] }>({ action: 'config' })
-    return { enabled: !!res?.enabled, channels: res?.channels ?? [] }
+    const res = await callResetFn<{ enabled?: boolean }>({ action: 'config' })
+    return { enabled: !!res?.enabled }
   } catch {
-    return { enabled: false, channels: [] }
+    return { enabled: false }
   }
 }
 
-export async function sendResetCode(phone: string, channel: ResetChannel): Promise<{ retryAfter: number }> {
-  const res = await callResetFn<{ retry_after?: number }>({ action: 'send', phone: normalizePhone(phone), channel })
-  return { retryAfter: res?.retry_after ?? 60 }
+// Ссылка на бота: t.me/<бот>?start=<одноразовый токен>
+export async function startTelegramReset(phone: string): Promise<{ link: string; retryAfter: number }> {
+  const res = await callResetFn<{ link: string; retry_after?: number }>({ action: 'send', phone: normalizePhone(phone) })
+  return { link: res.link, retryAfter: res?.retry_after ?? 60 }
 }
 
 export async function resetPassword(phone: string, code: string, password: string) {

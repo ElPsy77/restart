@@ -1,11 +1,12 @@
-// Восстановление пароля по коду из SMS. Вызывается без входа в аккаунт, поэтому verify_jwt выключен.
-// Пока секреты Twilio не заданы, функция отвечает enabled: false, и экран «Құпиясөзді ұмыттыңыз ба?»
-// показывает контакты поддержки, как раньше.
-// Секреты: TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_VERIFY_SERVICE_SID;
-// RESET_CHANNELS = "sms" (по умолчанию) или "sms,whatsapp", когда в Twilio появится свой WhatsApp-отправитель.
+// Восстановление пароля через Telegram-бота. Вызывается без входа в аккаунт, поэтому verify_jwt выключен.
+// Эта же функция принимает webhook от Telegram (заголовок X-Telegram-Bot-Api-Secret-Token).
+//
+// Нужен один секрет: TELEGRAM_BOT_TOKEN (токен от @BotFather). Webhook функция ставит сама
+// при первом открытии экрана «Құпиясөзді ұмыттыңыз ба?». Пока токена нет, функция отвечает
+// enabled: false, и экран показывает контакты поддержки, как раньше.
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { type Channel, handle, type ResetRow, type Store } from "./handler.ts";
-import { twilioProvider } from "./twilio.ts";
+import { handle, handleUpdate, type ResetRow, type Store } from "./handler.ts";
+import { telegramBot, webhookSecrets } from "./telegram.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -24,6 +25,8 @@ function check<T>(res: { data: T; error: { message: string } | null }): T {
   return res.data;
 }
 
+const COLUMNS = "id, phone, token, chat_id, code_hash, code_sent_at, codes_sent, failed_checks, used_at, created_at";
+
 const store: Store = {
   async findUserId(phone) {
     const row = check(await admin.from("profiles").select("id").eq("phone", phone).maybeSingle());
@@ -39,26 +42,22 @@ const store: Store = {
   },
   async latest(phone) {
     return check(
-      await admin
-        .from("password_resets")
-        .select("id, failed_checks, used_at, created_at")
-        .eq("phone", phone)
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle(),
+      await admin.from("password_resets").select(COLUMNS).eq("phone", phone).order("created_at", { ascending: false }).limit(1).maybeSingle(),
+    ) as ResetRow | null;
+  },
+  async byToken(token) {
+    return check(await admin.from("password_resets").select(COLUMNS).eq("token", token).maybeSingle()) as ResetRow | null;
+  },
+  async latestByChat(chatId) {
+    return check(
+      await admin.from("password_resets").select(COLUMNS).eq("chat_id", chatId).order("created_at", { ascending: false }).limit(1).maybeSingle(),
     ) as ResetRow | null;
   },
   async insert(row) {
-    check(await admin.from("password_resets").insert(row));
+    check(await admin.from("password_resets").insert({ ...row, channel: "telegram" }));
   },
-  async addFailedCheck(id) {
-    const row = check(await admin.from("password_resets").select("failed_checks").eq("id", id).single()) as {
-      failed_checks: number;
-    };
-    check(await admin.from("password_resets").update({ failed_checks: row.failed_checks + 1 }).eq("id", id));
-  },
-  async markUsed(id) {
-    check(await admin.from("password_resets").update({ used_at: new Date().toISOString() }).eq("id", id));
+  async update(id, patch) {
+    check(await admin.from("password_resets").update(patch).eq("id", id));
   },
   async setPassword(userId, password) {
     const { error } = await admin.auth.admin.updateUserById(userId, { password });
@@ -69,18 +68,42 @@ const store: Store = {
   },
 };
 
-const sid = Deno.env.get("TWILIO_ACCOUNT_SID");
-const token = Deno.env.get("TWILIO_AUTH_TOKEN");
-const service = Deno.env.get("TWILIO_VERIFY_SERVICE_SID");
-const provider = sid && token && service ? twilioProvider(sid, token, service) : null;
-const channels = (Deno.env.get("RESET_CHANNELS") ?? "sms")
-  .split(",")
-  .map((c) => c.trim())
-  .filter((c): c is Channel => c === "sms" || c === "whatsapp");
+const token = Deno.env.get("TELEGRAM_BOT_TOKEN")?.trim() || "";
+const telegram = token ? telegramBot(token) : null;
+const hooks = token ? await webhookSecrets(token) : null;
+const deps = { bot: telegram?.bot ?? null, store, secret: token };
+
+// Ставим webhook один раз на запуск функции (при открытии экрана восстановления).
+let webhookReady: Promise<unknown> | null = null;
+function ensureWebhook() {
+  if (!telegram || !hooks) return;
+  const url = `${Deno.env.get("SUPABASE_URL")}/functions/v1/reset-password?tg=${hooks.tag}`;
+  webhookReady ??= telegram.ensureWebhook(url, hooks.secret).then(
+    (changed) => changed && console.log("telegram webhook set"),
+    (e) => {
+      webhookReady = null;
+      console.error("telegram webhook", e instanceof Error ? e.message : e);
+    },
+  );
+  return webhookReady;
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+
+  // Webhook от Telegram
+  const tgSecret = req.headers.get("x-telegram-bot-api-secret-token");
+  if (tgSecret !== null) {
+    if (!hooks || tgSecret !== hooks.secret) return json({ error: "unauthorized" }, 401);
+    try {
+      await handleUpdate(await req.json(), deps);
+    } catch (e) {
+      // Telegram повторяет запрос при ошибке: отвечаем 200, чтобы не слать код дважды
+      console.error("telegram update", e instanceof Error ? e.message : e);
+    }
+    return json({ ok: true });
+  }
 
   let body: Record<string, unknown>;
   try {
@@ -91,10 +114,11 @@ Deno.serve(async (req) => {
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || null;
 
   try {
-    const { status, body: out } = await handle(body, ip, { provider, channels, store });
+    if (body.action === "config" || body.action === "send") await ensureWebhook();
+    const { status, body: out } = await handle(body, ip, deps);
     return json(out, status);
   } catch (e) {
-    console.error("reset-password", e);
+    console.error("reset-password", e instanceof Error ? e.message : e);
     return json({ error: "server_error" }, 500);
   }
 });

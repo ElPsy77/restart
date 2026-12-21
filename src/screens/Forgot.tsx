@@ -5,9 +5,8 @@ import phoneIcon from '../assets/icons/phone.svg'
 import lockIcon from '../assets/icons/lock.svg'
 import { SUPPORT_EMAIL } from '../lib/contacts'
 import { formatPhone, isValidPhone } from '../lib/phone'
-import { FnError, getResetConfig, resetPassword, sendResetCode, signIn, type ResetChannel } from '../lib/api'
-
-const CHANNEL_LABEL: Record<ResetChannel, string> = { sms: 'SMS', whatsapp: 'WhatsApp' }
+import telegramIcon from '../assets/icons/contact-telegram.svg'
+import { FnError, getResetConfig, resetPassword, signIn, startTelegramReset } from '../lib/api'
 
 function errorText(e: unknown): string {
   const code = e instanceof Error ? e.message : ''
@@ -21,10 +20,10 @@ function errorText(e: unknown): string {
       return `Жаңа кодты ${Number(data.retry_after) || 60} секундтан кейін сұрай аласыз`
     case 'too_many':
       return 'Тым көп сұраныс. Бір сағаттан кейін қайталап көріңіз'
-    case 'channel_unavailable':
-      return 'Бұл тәсіл әзірге қолжетімсіз'
     case 'send_failed':
-      return 'Кодты жіберу мүмкін болмады. Кейінірек қайталап көріңіз'
+      return 'Telegram-бот уақытша қолжетімсіз. Кейінірек қайталап көріңіз'
+    case 'code_not_sent':
+      return 'Алдымен Telegram-да нөміріңізді жіберіп, код алыңыз'
     case 'wrong_code':
       return typeof data.attempts_left === 'number' && data.attempts_left > 0
         ? `Код қате. Тағы ${data.attempts_left} мүмкіндік қалды`
@@ -40,14 +39,14 @@ function errorText(e: unknown): string {
   }
 }
 
-// Восстановление пароля: номер → код из SMS → новый пароль.
-// Пока ключи SMS-провайдера не заданы в Supabase, показываем контакты поддержки.
+// Восстановление пароля: номер → ссылка на Telegram-бота → бот проверяет номер и присылает код
+// → новый пароль. Пока токен бота не задан в Supabase, показываем контакты поддержки.
 export default function Forgot() {
   const navigate = useNavigate()
-  const [channels, setChannels] = useState<ResetChannel[] | null>(null)
+  const [enabled, setEnabled] = useState<boolean | null>(null)
   const [step, setStep] = useState<'phone' | 'code'>('phone')
   const [phone, setPhone] = useState('')
-  const [channel, setChannel] = useState<ResetChannel>('sms')
+  const [link, setLink] = useState('')
   const [code, setCode] = useState('')
   const [password, setPassword] = useState('')
   const [password2, setPassword2] = useState('')
@@ -57,10 +56,7 @@ export default function Forgot() {
   const [error, setError] = useState('')
 
   useEffect(() => {
-    getResetConfig().then((cfg) => {
-      setChannels(cfg.enabled ? cfg.channels : [])
-      if (cfg.channels.length > 0) setChannel(cfg.channels[0])
-    })
+    getResetConfig().then((cfg) => setEnabled(cfg.enabled))
   }, [])
 
   // обратный отсчёт до повторной отправки кода
@@ -80,7 +76,10 @@ export default function Forgot() {
     setBusy(true)
     setError('')
     try {
-      const { retryAfter } = await sendResetCode(phone, channel)
+      const res = await startTelegramReset(phone)
+      setLink(res.link)
+      setCode('')
+      const retryAfter = res.retryAfter
       setResendAt(Date.now() + retryAfter * 1000)
       setNow(Date.now())
       setStep('code')
@@ -96,7 +95,7 @@ export default function Forgot() {
   }
 
   const mismatch = password2.length > 0 && password !== password2
-  const canReset = /^\d{4,10}$/.test(code) && password.length >= 8 && password === password2 && !busy
+  const canReset = /^\d{6}$/.test(code) && password.length >= 8 && password === password2 && !busy
 
   async function onReset(e: FormEvent) {
     e.preventDefault()
@@ -119,7 +118,7 @@ export default function Forgot() {
     }
   }
 
-  if (channels === null) {
+  if (enabled === null) {
     return (
       <div className="screen auth">
         <div className="loader" />
@@ -127,7 +126,7 @@ export default function Forgot() {
     )
   }
 
-  if (channels.length === 0) {
+  if (!enabled) {
     return (
       <div className="screen auth">
         <Oyu variant="light" />
@@ -166,7 +165,9 @@ export default function Forgot() {
         <Oyu variant="light" />
         <div className="content">
           <h1 className="title">Құпиясөзді қалпына келтіру</h1>
-          <p className="subtitle">Тіркелген телефон нөміріңізді енгізіңіз. Біз оған растау кодын жібереміз.</p>
+          <p className="subtitle">
+            Тіркелген телефон нөміріңізді енгізіңіз. Растау кодын Telegram-дағы Restart боты жібереді.
+          </p>
           <div className="auth__form">
             <Field
               label="Телефон нөмірі"
@@ -177,30 +178,19 @@ export default function Forgot() {
               value={phone}
               onChange={(e) => setPhone(formatPhone(e.target.value))}
             />
-            {channels.length > 1 && (
-              <div className="reset-channels" role="radiogroup" aria-label="Кодты қалай алу керек">
-                {channels.map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    role="radio"
-                    aria-checked={channel === c}
-                    className={channel === c ? 'on' : ''}
-                    onClick={() => setChannel(c)}
-                  >
-                    {CHANNEL_LABEL[c]}
-                  </button>
-                ))}
-              </div>
-            )}
           </div>
         </div>
         <div className="spacer" />
         <div className="content">
           {error && <p className="error-text">{error}</p>}
-          <button className="btn btn--primary" type="submit" disabled={!isValidPhone(phone) || busy || wait > 0}>
-            {busy ? '...' : wait > 0 ? `Код жіберу (${wait})` : 'Код жіберу'}
+          <button className="btn btn--primary btn--none-case" type="submit" disabled={!isValidPhone(phone) || busy || wait > 0}>
+            {busy ? '...' : wait > 0 ? `Telegram арқылы код алу (${wait})` : 'Telegram арқылы код алу'}
           </button>
+          {SUPPORT_EMAIL && (
+            <p className="reset-note">
+              Telegram жоқ па? Қолдау қызметіне жазыңыз: <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
+            </p>
+          )}
           <Link to="/login" className="link link--blue">
             Кіру бетіне оралу
           </Link>
@@ -215,8 +205,18 @@ export default function Forgot() {
       <div className="content">
         <h1 className="title">Жаңа құпиясөз</h1>
         <p className="subtitle">
-          Растау кодын <b>{formatPhone(phone)}</b> нөміріне {CHANNEL_LABEL[channel]} арқылы жібердік.
+          Код <b>{formatPhone(phone)}</b> нөмірі тіркелген Telegram аккаунтына келеді.
         </p>
+        <ol className="reset-steps">
+          <li>«Telegram-ды ашу» батырмасын басыңыз.</li>
+          <li>
+            Ботта <b>Бастау</b> (Start), сосын <b>📱 Нөмірімді жіберу</b> батырмасын басыңыз.
+          </li>
+          <li>Бот жіберген 6 саннан тұратын кодты төменге енгізіңіз.</li>
+        </ol>
+        <a className="btn btn--telegram btn--none-case" href={link} target="_blank" rel="noopener noreferrer">
+          <img src={telegramIcon} alt="" width={24} height={24} /> Telegram-ды ашу
+        </a>
         <div className="auth__form">
           <Field
             label="Растау коды"
@@ -224,12 +224,12 @@ export default function Forgot() {
             placeholder="6 саннан тұратын код"
             inputMode="numeric"
             autoComplete="one-time-code"
-            maxLength={10}
+            maxLength={6}
             value={code}
             onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
           />
           <button type="button" className="auth__forgot reset-resend" onClick={sendCode} disabled={busy || wait > 0}>
-            {wait > 0 ? `Кодты қайта жіберу: ${wait} с` : 'Кодты қайта жіберу'}
+            {wait > 0 ? `Жаңа сілтеме: ${wait} с` : 'Жаңа сілтеме алу'}
           </button>
           <Field
             label="Жаңа құпиясөз"

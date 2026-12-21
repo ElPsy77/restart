@@ -165,26 +165,6 @@
 }
 
 /* Восстановление пароля */
-.reset-channels {
-  display: flex;
-  gap: 4px;
-  margin-top: 16px;
-  padding: 4px;
-  border-radius: var(--radius);
-  background: var(--grey-20);
-}
-.reset-channels button {
-  flex: 1;
-  padding: 10px;
-  border-radius: calc(var(--radius) - 2px);
-  font-weight: 600;
-  color: var(--grey-label);
-}
-.reset-channels button.on {
-  background: var(--white);
-  color: var(--blue);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-}
 .reset-resend {
   margin: 8px 0 16px auto;
   padding: 0;
@@ -195,4 +175,33 @@
 }
 .auth .subtitle b {
   white-space: nowrap;
+}
+.reset-steps {
+  margin: 16px 0 0;
+  padding-left: 22px;
+  color: var(--grey-80);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.reset-steps li + li {
+  margin-top: 4px;
+}
+.btn--telegram {
+  gap: 8px;
+  margin-top: 16px;
+  background: #2aabee;
+  color: var(--white);
+  text-decoration: none;
+}
+.btn--telegram img {
+  filter: brightness(0) invert(1);
+}
+.reset-note {
+  margin: 12px 0 0;
+  color: var(--grey-80);
+  font-size: 13px;
+  text-align: center;
+}
+.reset-note a {
+  color: var(--blue);
 }
