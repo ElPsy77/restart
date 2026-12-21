@@ -15,6 +15,7 @@ import { useAuth } from '../lib/auth'
 import { changePassword, deleteAccount, getTransactions, requestWithdraw, signOut, updateProfile } from '../lib/api'
 import { INSTAGRAM, PHONE, SUPPORT_EMAIL, TELEGRAM } from '../lib/contacts'
 import { formatPhone } from '../lib/phone'
+import { disableReminders, enableReminders, ReminderError, reminderStatus, type ReminderStatus } from '../lib/push'
 import type { Transaction } from '../lib/types'
 
 const money = (n: number) => new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 }).format(n)
@@ -266,6 +267,8 @@ export default function Profile() {
           </select>
         </label>
 
+        <ReminderRow />
+
         <button className="profile-row" onClick={() => setMode('password')}>
           <span className="profile-row__main">Құпиясөзді өзгерту</span>
           <IconChevronRight size={18} />
@@ -334,6 +337,82 @@ export default function Profile() {
           busy={busy}
         />
       )}
+    </>
+  )
+}
+
+const REMINDER_ERRORS: Record<ReminderError['code'], string> = {
+  denied: 'Хабарламаларға рұқсат берілмеген. Оны браузердің немесе телефонның баптауларынан қосыңыз.',
+  unsupported: 'Бұл браузер хабарламаларды қолдамайды.',
+  failed: 'Еске салуды қосу мүмкін болмады. Кейінірек қайталап көріңіз.',
+}
+
+function ReminderRow() {
+  const { profile } = useAuth()
+  const [status, setStatus] = useState<ReminderStatus | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [note, setNote] = useState('')
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    reminderStatus().then(setStatus)
+  }, [])
+
+  if (!status || !profile) return null
+  const usable = status.support === 'native' || status.support === 'web'
+
+  async function toggle() {
+    setBusy(true)
+    setError('')
+    setNote('')
+    try {
+      if (status!.on) {
+        await disableReminders()
+        setStatus({ ...status!, on: false })
+      } else {
+        await enableReminders(profile!)
+        setStatus({ ...status!, on: true })
+        setNote('Дайын! Сабақ өтпеген күні 19:00-де еске саламыз.')
+      }
+    } catch (e) {
+      setError(REMINDER_ERRORS[e instanceof ReminderError ? e.code : 'failed'])
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <>
+      <div className={`profile-row ${usable ? '' : 'profile-row--muted'}`}>
+        <span className="profile-row__ico profile-row__ico--orange">
+          <img src={fireIcon} alt="" width={22} height={22} />
+        </span>
+        <span className="profile-row__main" id="reminder-label">
+          Стрик туралы еске салу
+          <small>Күн сайын 19:00-де, егер сол күні сабақ өтпесең</small>
+        </span>
+        {usable && (
+          <button
+            type="button"
+            role="switch"
+            aria-checked={status.on}
+            aria-labelledby="reminder-label"
+            className={`switch ${status.on ? 'switch--on' : ''}`}
+            disabled={busy}
+            onClick={toggle}
+          >
+            <span />
+          </button>
+        )}
+      </div>
+      {status.support === 'ios-install' && (
+        <p className="profile-row__hint">
+          iPhone-да еске салу жұмыс істеуі үшін Safari-де «Бөлісу» батырмасын басып, Restart-ты басты экранға қосыңыз да, сол жерден ашыңыз.
+        </p>
+      )}
+      {status.support === 'unsupported' && <p className="profile-row__hint">Бұл браузер хабарламаларды қолдамайды.</p>}
+      {note && <p className="profile-row__hint">{note}</p>}
+      {error && <p className="profile-row__hint profile-row__hint--error">{error}</p>}
     </>
   )
 }
