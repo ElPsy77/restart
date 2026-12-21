@@ -23,7 +23,8 @@ for i in $(seq 1 40); do
   fi
   adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1 || continue
   echo "[$i] $(grep -o '<node ' "$OUT/ui.xml" | wc -l) элементов на экране"
-  if grep -q "Жалғастыру" "$OUT/ui.xml"; then
+  # подпись поля «Телефон нөмірі» есть только на экране входа (кнопка «Жалғастыру» в дереве — заглавными из-за CSS)
+  if grep -q "Телефон нөмірі" "$OUT/ui.xml"; then
     found=1
     break
   fi
