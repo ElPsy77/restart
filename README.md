@@ -49,6 +49,7 @@
 - Восстановление пароля по коду из Telegram-бота (бесплатно), см. раздел «Восстановление пароля»
 - Напоминание о стрике в 19:00 (push на сайте, уведомление в приложении), см. раздел «Напоминания о стрике»
 - Premium 1 990 ₸ в месяц (см. ниже): предметы с пометкой Premium и недельный тест, пока с демо-оплатой
+- APK для Android: скачать и поставить на телефон без Google Play, см. «Публикация» → «APK для Android»
 
 **Пока нет:** код подтверждения при регистрации, настоящая оплата Premium (сейчас демо), недельный кэшбэк и бонусный урок (нужны правила начисления денег).
 
@@ -170,7 +171,21 @@ Premium стоит 1 990 ₸ в месяц и открывает недельн�
 Вручную: `npm run build` → папку `dist/` на любой хостинг (нужна SPA-переадресация на `index.html`, см. `vercel.json`).
 С сайта приложение можно «Установить на главный экран» на Android и iPhone.
 
-### 2. Google Play (через Codemagic, без Android Studio)
+### 2. APK для Android — без Google Play
+Готовый APK можно поставить на телефон напрямую, без аккаунтов и магазина:
+**https://github.com/ElPsy77/restart/releases/latest/download/Restart.apk**
+
+1. Откройте ссылку на телефоне и скачайте `Restart.apk`.
+2. Откройте файл. Если Android попросит, разрешите установку из этого источника (браузер или «Файлы» → «Разрешить из этого источника»).
+3. Нажмите «Установить». Если Play Защита предупредит о неизвестном приложении: «Подробнее» → «Всё равно установить».
+
+Нужен Android 8.0 или новее. Новая версия ставится поверх старой, вход сохраняется.
+
+APK собирает GitHub Actions (`.github/workflows/android-apk.yml`) при каждом push в `main`: сборка → проверка на эмуляторе Android (приложение запускается и открывает экран входа) → новый релиз на странице [Releases](https://github.com/ElPsy77/restart/releases) (хранятся последние 5). В pull request APK тоже собирается и проверяется, его можно скачать из артефактов запуска.
+Подпись — публичный тестовый ключ `android/app/apk-test.keystore` (пароль `restart-apk-test` открыт намеренно). Это не ключ для Google Play: тот хранится только в Codemagic. Чтобы подписывать APK своим закрытым ключом, добавьте секреты `APK_KEYSTORE_BASE64`, `APK_KEYSTORE_PASSWORD`, `APK_KEY_ALIAS`, `APK_KEY_PASSWORD` в Settings → Secrets and variables → Actions; после смены ключа старую версию на телефоне нужно один раз удалить.
+Версия Google Play и APK подписаны разными ключами, поэтому перед установкой из Play версию из APK нужно удалить.
+
+### 3. Google Play (через Codemagic, без Android Studio)
 1. Аккаунт разработчика Google Play Console — $25 один раз.
 2. Один раз создайте **upload-ключ** (keytool спросит пароль и данные — придумайте сами):
    ```powershell
@@ -184,7 +199,7 @@ Premium стоит 1 990 ₸ в месяц и открывает недельн�
 
 Альтернатива: Android Studio → `npm run android` → Build → Generate Signed App Bundle.
 
-### 3. App Store (без Mac — через Codemagic)
+### 4. App Store (без Mac — через Codemagic)
 1. Apple Developer Program — $99/год.
 2. developer.apple.com → Certificates, IDs & Profiles → **Identifiers** → «+» → App IDs → Bundle ID `kz.restart.app`.
 3. App Store Connect → Приложения → «+» → новое приложение с Bundle ID `kz.restart.app`. Имя в App Store должно быть уникальным — «Restart», скорее всего, занято (например: «Restart — Bilimdi brandke»).
@@ -199,7 +214,7 @@ Premium стоит 1 990 ₸ в месяц и открывает недельн�
 
 Номер сборки (CFBundleVersion / versionCode) берётся из номера сборки Codemagic автоматически.
 
-### 4. Материалы для магазинов
+### 5. Материалы для магазинов
 Тексты описаний, ответы на анкеты, скриншоты, баннер и чек-лист перед отправкой — в [`store/README.md`](store/README.md).
 Политика конфиденциальности, условия и страница удаления аккаунта (`/privacy`, `/terms`, `/delete-account`, на казахском и русском) — в `src/lib/legal.ts`, email для связи — в `src/lib/contacts.ts`.
 Скриншоты пересобираются командой `npm run screenshots` (нужен Edge или Chrome; вход в аккаунт не нужен — используются демо-данные).

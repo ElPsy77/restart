@@ -7,8 +7,10 @@ def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
-// Codemagic (android_signing: restart_keystore) передаёт ключ подписи через переменные CM_*.
-// Локально Android Studio подписывает сборку через Build → Generate Signed App Bundle.
+// Ключ подписи приходит через переменные CM_*:
+//  - Codemagic (android_signing: restart_keystore) — закрытый ключ для Google Play;
+//  - GitHub Actions (.github/workflows/android-apk.yml) — ключ для APK, который ставят напрямую.
+// Без них release-сборка не подписана. Локально Android Studio подписывает через Build → Generate Signed App Bundle.
 def cmKeystorePath = System.getenv("CM_KEYSTORE_PATH")
 
 android {
@@ -19,7 +21,8 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         // Номер сборки Codemagic: в Google Play каждая загрузка должна иметь больший versionCode
         versionCode = (System.getenv("BUILD_NUMBER") ?: "1").toInteger()
-        versionName "1.0"
+        // Номер версии, который видно в настройках телефона (GitHub Actions передаёт 1.0.<номер сборки>)
+        versionName = System.getenv("VERSION_NAME") ?: "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
