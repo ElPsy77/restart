@@ -15,10 +15,14 @@ adb shell am start -W -n "$PKG/.MainActivity"
 
 # Экран входа отрисовывает WebView; его текст виден через дерево доступности.
 found=""
-for _ in $(seq 1 40); do
+for i in $(seq 1 40); do
   sleep 3
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || continue
+  if ! dump=$(adb shell uiautomator dump /sdcard/ui.xml 2>&1); then
+    echo "[$i] uiautomator: $dump"
+    continue
+  fi
   adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1 || continue
+  echo "[$i] $(grep -o '<node ' "$OUT/ui.xml" | wc -l) элементов на экране"
   if grep -q "Жалғастыру" "$OUT/ui.xml"; then
     found=1
     break
@@ -39,7 +43,19 @@ if ! adb shell pidof "$PKG" >/dev/null; then
 fi
 
 if [ -z "$found" ]; then
-  echo "::error title=Экран входа не появился за 2 минуты::Смотрите screen.png и logcat.txt в артефакте smoke-test"
+  echo "::group::Диагностика"
+  adb shell dumpsys webviewupdate | grep -E "Current WebView package|versionName" | head -5
+  echo "--- элементы экрана (class | text | content-desc)"
+  grep -oE '<node [^>]*' "$OUT/ui.xml" 2>/dev/null |
+    sed -E 's/.*text="([^"]*)".*class="([^"]*)".*content-desc="([^"]*)".*/\2 | \1 | \3/' | head -60
+  echo "--- logcat приложения"
+  grep -E "Capacitor|chromium|cr_|WebView|AndroidRuntime|$PKG" "$OUT/logcat.txt" | tail -80 | cut -c1-400
+  echo "--- скриншот (PNG, base64)"
+  echo "SCREENSHOT-BEGIN"
+  base64 -w 120 "$OUT/screen.png"
+  echo "SCREENSHOT-END"
+  echo "::endgroup::"
+  echo "::error title=Экран входа не появился за 2 минуты::Подробности в группе «Диагностика» в логе шага"
   exit 1
 fi
 
