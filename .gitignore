@@ -31,6 +31,8 @@ ios/App/App/public
 android/app/src/main/assets/public
 *.keystore
 *.jks
+# Публичный тестовый ключ для APK с GitHub (пароль открыт намеренно, это не ключ Google Play)
+!android/app/apk-test.keystore
 
 # Локальные переменные окружения (шаблон — .env.example)
 .env

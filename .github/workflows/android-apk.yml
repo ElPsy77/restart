@@ -1,0 +1,190 @@
+# APK для Android, который ставят на телефон напрямую, без Google Play.
+#
+# push в main → собрать APK, проверить на эмуляторе и выложить в новый релиз GitHub.
+#   Последняя версия всегда по ссылке:
+#   https://github.com/ElPsy77/restart/releases/latest/download/Restart.apk
+# pull request → собрать и проверить, APK лежит в артефактах запуска (для проверки перед слиянием).
+# Релиз, созданный вручную на GitHub → к нему прикладывается APK.
+#
+# Подпись. По умолчанию APK подписан публичным тестовым ключом android/app/apk-test.keystore.
+# Пароль открыт намеренно: это не секрет и не ключ для Google Play (тот хранится в Codemagic).
+# Постоянный ключ нужен, чтобы новая версия ставилась поверх старой без удаления.
+# Свой закрытый ключ: Settings → Secrets and variables → Actions → секреты
+#   APK_KEYSTORE_BASE64 (base64 от файла .jks), APK_KEYSTORE_PASSWORD, APK_KEY_ALIAS, APK_KEY_PASSWORD.
+# После смены ключа старую версию на телефоне нужно один раз удалить.
+name: Android APK
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    name: Собрать, проверить и выложить APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    env:
+      # versionCode растёт с каждой сборкой, поэтому новая версия ставится поверх старой
+      BUILD_NUMBER: ${{ github.run_number }}
+      RELEASE_TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Version
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "release" ]; then
+            v="${RELEASE_TAG#android-v}"; v="${v#v}"
+          else
+            v="1.0.$GITHUB_RUN_NUMBER"
+          fi
+          [[ "$v" =~ ^[0-9A-Za-z._-]+$ ]] || v="1.0.$GITHUB_RUN_NUMBER"
+          echo "VERSION_NAME=$v" >> "$GITHUB_ENV"
+          echo "Версия $v, versionCode $BUILD_NUMBER"
+
+      - name: Install
+        run: npm ci
+
+      - name: Build web
+        run: |
+          test -f .env || cp .env.example .env
+          npm run build
+
+      - name: Capacitor sync
+        run: npx cap sync android
+
+      - name: Signing key
+        env:
+          APK_KEYSTORE_BASE64: ${{ secrets.APK_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$APK_KEYSTORE_BASE64" ]; then
+            echo "$APK_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/apk.keystore"
+            echo "CM_KEYSTORE_PATH=$RUNNER_TEMP/apk.keystore" >> "$GITHUB_ENV"
+            echo "Подпись: свой ключ из секретов репозитория"
+          else
+            echo "CM_KEYSTORE_PATH=$GITHUB_WORKSPACE/android/app/apk-test.keystore" >> "$GITHUB_ENV"
+            echo "Подпись: публичный тестовый ключ android/app/apk-test.keystore"
+          fi
+
+      - name: Build APK
+        working-directory: android
+        env:
+          CM_KEYSTORE_PASSWORD: ${{ secrets.APK_KEYSTORE_BASE64 && secrets.APK_KEYSTORE_PASSWORD || 'restart-apk-test' }}
+          CM_KEY_ALIAS: ${{ secrets.APK_KEYSTORE_BASE64 && secrets.APK_KEY_ALIAS || 'restart-apk-test' }}
+          CM_KEY_PASSWORD: ${{ secrets.APK_KEYSTORE_BASE64 && secrets.APK_KEY_PASSWORD || 'restart-apk-test' }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/Restart.apk"
+
+      - name: Check signature
+        run: |
+          BT=$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)
+          "$ANDROID_HOME/build-tools/$BT/apksigner" verify --print-certs Restart.apk | tee signature.txt
+          grep -q "certificate SHA-256 digest" signature.txt
+          SIZE=$(du -h Restart.apk | cut -f1)
+          echo "::notice title=APK $VERSION_NAME собран::$SIZE; $(grep 'certificate DN' signature.txt | head -1)"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Restart-${{ env.VERSION_NAME }}-apk
+          path: Restart.apk
+          retention-days: 14
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Smoke test on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          script: bash .github/scripts/apk-smoke-test.sh Restart.apk smoke-test
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: smoke-test
+          path: smoke-test/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Release notes
+        if: github.event_name != 'pull_request'
+        run: |
+          cat > notes.md <<EOF
+          APK для установки на Android-телефон напрямую, без Google Play. Нужен Android 8.0 или новее.
+
+          **Скачать:** файл \`Restart.apk\` ниже. Последняя версия всегда здесь:
+          https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/Restart.apk
+
+          **Как установить**
+          1. Откройте ссылку на телефоне и скачайте \`Restart.apk\`.
+          2. Откройте скачанный файл. Если Android попросит, разрешите установку из этого источника (браузер или «Файлы» → «Разрешить из этого источника»), затем вернитесь назад.
+          3. Нажмите «Установить». Если Play Защита предупредит о неизвестном приложении, нажмите «Подробнее» → «Всё равно установить».
+
+          Новая версия ставится поверх старой, вход и данные сохраняются.
+
+          Версия ${VERSION_NAME} (versionCode ${BUILD_NUMBER}), коммит ${GITHUB_SHA::7}.
+          EOF
+
+      - name: Publish release
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="android-v$VERSION_NAME"
+          gh release create "$TAG" Restart.apk \
+            --target "$GITHUB_SHA" \
+            --title "Restart для Android $VERSION_NAME" \
+            --notes-file notes.md \
+            --latest
+
+      - name: Attach APK to release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "$RELEASE_TAG" Restart.apk --clobber
+          if [ -z "$(gh release view "$RELEASE_TAG" --json body --jq .body)" ]; then
+            gh release edit "$RELEASE_TAG" --notes-file notes.md
+          fi
+
+      - name: Keep last 5 APK releases
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release list --limit 100 --json tagName,createdAt \
+            --jq '[.[] | select(.tagName | startswith("android-v"))] | sort_by(.createdAt) | reverse | .[5:] | .[].tagName' |
+          while read -r tag; do
+            echo "Удаляю старый релиз $tag"
+            gh release delete "$tag" --yes --cleanup-tag
+          done

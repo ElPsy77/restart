@@ -21,7 +21,7 @@ workflows:
       ios_signing:
         distribution_type: app_store
         bundle_identifier: kz.restart.app
-      node: 22
+      node: 24  # Capacitor CLI 9 требует Node.js 24+
       xcode: latest
     scripts:
       - name: Install
@@ -56,7 +56,7 @@ workflows:
     environment:
       android_signing:
         - restart_keystore
-      node: 22
+      node: 24  # Capacitor CLI 9 требует Node.js 24+
       java: 21
     scripts:
       - name: Install
