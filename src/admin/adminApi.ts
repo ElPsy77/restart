@@ -33,6 +33,25 @@ export async function getStats() {
   return { students, lessons, tasks, reports, withdrawals }
 }
 
+// ---------- Аналитика ----------
+
+export interface Analytics {
+  totals: {
+    students: number
+    new_7d: number
+    active_7d: number
+    started: number
+    completed: number
+    lessons_completed: number
+  }
+  signups: { day: string; count: number }[]
+  lessons: { id: number; subject: string; chapter: string; number: number; title: string; started: number; completed: number }[]
+}
+
+// Считает база (функция admin_analytics, миграция 0007_analytics.sql); демо-одноклассники не учитываются
+export const getAnalytics = async (days: number): Promise<Analytics> =>
+  unwrap(await supabase.rpc('admin_analytics', { p_days: days }))
+
 // ---------- Контент ----------
 
 export interface AdminSubject {
