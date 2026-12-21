@@ -5,6 +5,7 @@ import { Logo } from '../components/ui'
 import { useAuth } from '../lib/auth'
 import { isAdmin } from './adminApi'
 import Overview from './pages/Overview'
+import Analytics from './pages/Analytics'
 import Content from './pages/Content'
 import NewsAdmin from './pages/NewsAdmin'
 import NotificationsAdmin from './pages/NotificationsAdmin'
@@ -15,6 +16,7 @@ import './admin.css'
 
 const SECTIONS = [
   { to: '/admin', label: 'Обзор', end: true },
+  { to: '/admin/analytics', label: 'Аналитика' },
   { to: '/admin/content', label: 'Уроки и задания' },
   { to: '/admin/news', label: 'Новости' },
   { to: '/admin/notifications', label: 'Уведомления' },
@@ -69,6 +71,7 @@ export default function AdminApp() {
       <main className="adm-main">
         <Routes>
           <Route index element={<Overview />} />
+          <Route path="analytics" element={<Analytics />} />
           <Route path="content/*" element={<Content />} />
           <Route path="news" element={<NewsAdmin />} />
           <Route path="notifications" element={<NotificationsAdmin />} />

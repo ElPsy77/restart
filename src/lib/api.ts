@@ -59,6 +59,51 @@ export async function register(input: RegisterInput) {
   await signIn(input.phone, input.password)
 }
 
+// ---------- Восстановление пароля через Telegram-бота (edge-функция reset-password) ----------
+
+// Ошибка edge-функции: message — код ошибки (wrong_code, wait…), data — остальные поля ответа
+export class FnError extends Error {
+  data: Record<string, unknown>
+  constructor(code: string, data: Record<string, unknown> = {}) {
+    super(code)
+    this.data = data
+  }
+}
+
+async function callResetFn<T>(body: Record<string, unknown>): Promise<T> {
+  const { data, error } = await supabase.functions.invoke('reset-password', { body })
+  if (error) {
+    let payload: Record<string, unknown> = {}
+    try {
+      payload = (await (error as { context?: Response }).context?.json()) ?? {}
+    } catch {
+      /* ignore */
+    }
+    throw new FnError(typeof payload.error === 'string' ? payload.error : 'network', payload)
+  }
+  return data as T
+}
+
+// Включено ли восстановление (задан ли токен бота). Любая ошибка = выключено.
+export async function getResetConfig(): Promise<{ enabled: boolean }> {
+  try {
+    const res = await callResetFn<{ enabled?: boolean }>({ action: 'config' })
+    return { enabled: !!res?.enabled }
+  } catch {
+    return { enabled: false }
+  }
+}
+
+// Ссылка на бота: t.me/<бот>?start=<одноразовый токен>
+export async function startTelegramReset(phone: string): Promise<{ link: string; retryAfter: number }> {
+  const res = await callResetFn<{ link: string; retry_after?: number }>({ action: 'send', phone: normalizePhone(phone) })
+  return { link: res.link, retryAfter: res?.retry_after ?? 60 }
+}
+
+export async function resetPassword(phone: string, code: string, password: string) {
+  await callResetFn({ action: 'reset', phone: normalizePhone(phone), code, password })
+}
+
 export async function signOut() {
   await supabase.auth.signOut()
 }
