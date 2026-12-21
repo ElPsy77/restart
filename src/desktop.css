@@ -112,14 +112,17 @@
     max-width: 520px;
   }
   .banner {
-    height: 340px;
+    min-height: 340px;
+    padding: 26px 0 28px;
   }
   .banner__slogan,
   .banner__slogan--right {
-    left: 32px;
-    right: auto;
-    top: 26px;
-    width: 440px;
+    --fit-min: 30px;
+    /* высота до кнопок уроков */
+    --fit-height: 206px;
+    /* справа — место под героя (он 248px у правого края) */
+    margin: 0 248px 0 32px;
+    text-align: left;
     flex-direction: row;
     flex-wrap: wrap;
     align-items: flex-start;
@@ -137,10 +140,7 @@
     height: 330px;
   }
   .banner__lessons {
-    left: 32px;
-    right: auto;
-    top: auto;
-    bottom: 28px;
+    padding: 0 32px;
     justify-content: flex-start;
     gap: 22px;
   }

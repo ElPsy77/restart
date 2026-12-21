@@ -352,10 +352,17 @@
 .repeat {
   gap: 16px;
 }
+/* Карточки сверху. Всё в потоке, высота — от содержимого: длинный текст (или перевод браузером)
+   переносится и растягивает карточку, а не наезжает на соседние строки и кнопку. */
 .promo {
   position: relative;
   flex: none;
-  height: 100px;
+  min-height: 100px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 14px;
   padding: 16px;
   border-radius: var(--radius);
   overflow: hidden;
@@ -373,15 +380,23 @@
 }
 .promo__head {
   position: relative;
+  z-index: 1;
+  /* справа — место под героя */
+  margin-right: 92px;
   display: flex;
   align-items: center;
   gap: 8px;
   font-size: 16px;
   font-weight: 600;
 }
+.promo__head > img {
+  flex: none;
+}
 .promo__head > span:last-child {
+  min-width: 0;
   display: flex;
   flex-direction: column;
+  gap: 1px;
   line-height: 1.15;
 }
 .promo__head small {
@@ -390,6 +405,7 @@
   opacity: 0.9;
 }
 .promo__ico {
+  flex: none;
   width: 32px;
   height: 32px;
   border-radius: 8px;
@@ -399,11 +415,12 @@
   justify-content: center;
 }
 .promo__text {
-  position: absolute;
-  left: 16px;
-  top: 62px;
+  position: relative;
+  z-index: 1;
+  margin-right: 92px;
   font-size: 16px;
   font-weight: 600;
+  line-height: 1.2;
 }
 .promo__hero {
   position: absolute;
@@ -677,44 +694,47 @@
 }
 
 /* ---------- Қайталау: кнопка недельного теста и траектория ---------- */
-.promo--green {
-  height: 156px;
-}
 .promo__btn {
-  position: absolute;
+  position: relative;
   z-index: 1;
-  left: 16px;
-  right: 16px;
-  bottom: 16px;
-  height: 40px;
+  min-height: 40px;
+  margin-top: 5px;
+  padding: 8px 12px;
   border-radius: var(--radius);
   background: var(--white);
   color: var(--green-dark);
   font-size: 16px;
   font-weight: 600;
+  line-height: 1.2;
 }
 .promo__btn:disabled {
   color: var(--grey-label);
   font-size: 14px;
 }
+/* у траектории кликабельна вся верхняя часть, а список раскрывается под ней */
+.promo--purple {
+  gap: 0;
+  padding: 0;
+}
 .promo__toggle {
-  position: absolute;
+  position: relative;
   z-index: 1;
-  left: 0;
-  top: 0;
-  right: 0;
-  height: 100px;
+  flex: none;
+  min-height: 100px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
   padding: 16px;
   color: inherit;
   text-align: left;
 }
 .promo--open {
-  height: auto;
-  padding-top: 100px;
+  padding-bottom: 16px;
 }
 .path {
   position: relative;
   z-index: 1;
+  margin: 0 16px;
   display: flex;
   flex-direction: column;
   gap: 10px;
