@@ -104,7 +104,7 @@ jobs:
         run: |
           BT=$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)
           "$ANDROID_HOME/build-tools/$BT/apksigner" verify --print-certs Restart.apk | tee signature.txt
-          grep -q "Signer #1 certificate SHA-256" signature.txt
+          grep -q "certificate SHA-256 digest" signature.txt
           SIZE=$(du -h Restart.apk | cut -f1)
           echo "::notice title=APK $VERSION_NAME собран::$SIZE, $(grep 'certificate DN' signature.txt | head -1)"
 
