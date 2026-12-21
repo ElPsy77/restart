@@ -47,9 +47,10 @@
 - Версия для компьютера (по разделу WEB в Figma): шапка, боковое меню, контент колонкой по центру, панели действий внизу
 - Админка для контента — `/admin` (см. ниже)
 - Восстановление пароля по коду из Telegram-бота (бесплатно), см. раздел «Восстановление пароля»
+- Напоминание о стрике в 19:00 (push на сайте, уведомление в приложении), см. раздел «Напоминания о стрике»
 - Premium 1 990 ₸ в месяц (см. ниже): предметы с пометкой Premium и недельный тест, пока с демо-оплатой
 
-**Пока нет:** код подтверждения при регистрации, настоящая оплата Premium (сейчас демо), недельный кэшбэк и бонусный урок (нужны правила начисления денег), push-уведомления на телефон.
+**Пока нет:** код подтверждения при регистрации, настоящая оплата Premium (сейчас демо), недельный кэшбэк и бонусный урок (нужны правила начисления денег).
 
 ## Запуск локально
 
@@ -124,6 +125,32 @@ select id from public.profiles where phone = '77001234567';  -- номер бе�
 
 Файлы (PDF, картинки, аудио) удобно хранить в Supabase Storage в публичном бакете и вставлять полные ссылки. Демо-файлы лежат в `public/demo/`.
 
+## Напоминания о стрике
+
+Профиль → «Стрик туралы еске салу». Если ученик в этот день не прошёл урок, в 19:00 приходит напоминание: «🔥 Стрикіңді сақта!» (стрик ещё можно спасти) или «Бүгін бір сабақ өтіп, жаңа стрик баста!».
+
+- **Android/iOS-приложение** — локальные уведомления (`@capacitor/local-notifications`): телефон сам планирует их на 7 дней вперёд и пересчитывает при каждом открытии и после урока. Сервер, Firebase и ключи не нужны.
+- **Сайт/PWA** — Web Push: подписка браузера хранится в `push_subscriptions` (`0010_streak_push.sql`), pg_cron каждый день в 14:00 UTC (19:00 Алматы) вызывает edge-функцию `streak-reminders`. На iPhone Web Push работает только у сайта, добавленного на экран «Домой» (iOS 16.4+).
+
+Ключи вписывать никуда не нужно: секрет вызова функции создаёт миграция (Vault, `streak_cron_secret`), ключи VAPID функция создаёт сама при первом запуске и тоже кладёт в Vault, приложение берёт публичный ключ через `push_public_key()`. Один раз на проект нужен только адрес для расписания (это не секрет):
+
+```sql
+select vault.create_secret('https://<project-ref>.supabase.co', 'project_url');
+```
+
+Проверка без отправки (заодно создаёт ключи, если их ещё нет) — в SQL Editor:
+
+```sql
+select net.http_post(
+  url := (select decrypted_secret from vault.decrypted_secrets where name = 'project_url') || '/functions/v1/streak-reminders',
+  headers := jsonb_build_object('Content-Type', 'application/json', 'Authorization',
+    'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'streak_cron_secret')),
+  body := '{"dry_run": true}'::jsonb);
+-- ответ: select status_code, content from net._http_response order by id desc limit 1;
+```
+
+Тесты функции: `deno test --allow-net supabase/functions/streak-reminders/` (в том числе настоящая отправка в локальный «push-сервис» с расшифровкой).
+
 ## Premium
 
 Premium стоит 1 990 ₸ в месяц и открывает недельный тест и предметы с отметкой «Только с Premium» (сейчас Әдебиет и Химия, меняется в админке).
@@ -187,7 +214,7 @@ src/
   assets/       картинки и иконки из Figma
 supabase/
   migrations/   схема БД и демо-контент
-  functions/    register, delete-account, reset-password (Edge Functions)
+  functions/    register, delete-account, reset-password, streak-reminders (Edge Functions)
 assets/         исходники иконки и сплэша для `npm run icons`
 android/ ios/   нативные проекты Capacitor
 ```

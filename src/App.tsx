@@ -1,4 +1,4 @@
-import { lazy, Suspense, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AuthProvider, useAuth } from './lib/auth'
 import Login from './screens/Login'
@@ -16,6 +16,7 @@ import Notifications from './screens/Notifications'
 import Premium from './screens/Premium'
 import { Legal } from './screens/Simple'
 import { Logo } from './components/ui'
+import { syncReminders } from './lib/push'
 
 // админка грузится отдельным файлом, только когда её открывают
 const AdminApp = lazy(() => import('./admin/AdminApp'))
@@ -45,9 +46,19 @@ function Public({ children }: { children: ReactNode }) {
   return children
 }
 
+// Напоминания о стрике: после входа и после каждого урока (профиль обновился)
+function ReminderSync() {
+  const { profile } = useAuth()
+  useEffect(() => {
+    if (profile) syncReminders(profile)
+  }, [profile])
+  return null
+}
+
 function StudentApp() {
   return (
     <div className="app">
+      <ReminderSync />
       <Routes>
         <Route path="/login" element={<Public><Login /></Public>} />
         <Route path="/register" element={<Public><Register /></Public>} />

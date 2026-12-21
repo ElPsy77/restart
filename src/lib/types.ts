@@ -12,6 +12,7 @@ export interface Profile {
   points: number
   multiplier: number
   balance: number
+  last_active_date: string | null
   premium_until?: string | null // Premium активен, пока эта дата в будущем
 }
 

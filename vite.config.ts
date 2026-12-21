@@ -28,6 +28,8 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2}'],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         navigateFallback: '/index.html',
+        // напоминания о стрике (Web Push): обработчики push и клика
+        importScripts: ['push-sw.js'],
       },
     }),
   ],
