@@ -41,6 +41,7 @@ export interface AdminSubject {
   title: string
   icon: string
   sort: number
+  premium?: boolean // открыт только с Premium
 }
 
 export interface AdminChapter {

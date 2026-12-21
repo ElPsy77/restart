@@ -12,6 +12,7 @@ export interface Profile {
   points: number
   multiplier: number
   balance: number
+  premium_until?: string | null // Premium активен, пока эта дата в будущем
 }
 
 export interface Subject {
@@ -19,6 +20,7 @@ export interface Subject {
   slug: string
   title: string
   icon: string
+  premium?: boolean // открыт только с Premium
 }
 
 export interface Material {

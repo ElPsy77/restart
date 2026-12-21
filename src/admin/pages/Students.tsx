@@ -45,6 +45,11 @@ export default function Students() {
             <tr key={s.id}>
               <td>
                 {s.name} {s.surname}
+                {s.premium_until && new Date(s.premium_until) > new Date() && (
+                  <span className="adm-chip adm-chip--yellow adm-chip--inline" title={`до ${fmtDate(s.premium_until)}`}>
+                    Premium
+                  </span>
+                )}
                 <div className="adm-muted">{phone(s.phone)}</div>
               </td>
               <td>{s.grade}</td>

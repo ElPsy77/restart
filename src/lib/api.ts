@@ -84,11 +84,11 @@ export async function updateProfile(userId: string, patch: Partial<Pick<Profile,
 export async function getSubjects(grade: number): Promise<Subject[]> {
   type Row = Subject & { chapters: { grade: number | null; lessons: { id: number }[] }[] }
   const rows = unwrap(
-    await supabase.from('subjects').select('id, slug, title, icon, chapters(grade, lessons(id))').order('sort'),
+    await supabase.from('subjects').select('id, slug, title, icon, premium, chapters(grade, lessons(id))').order('sort'),
   ) as Row[]
   return rows
     .filter((s) => s.chapters.some((c) => (c.grade == null || c.grade === grade) && c.lessons.length > 0))
-    .map(({ id, slug, title, icon }) => ({ id, slug, title, icon }))
+    .map(({ id, slug, title, icon, premium }) => ({ id, slug, title, icon, premium }))
 }
 
 export async function getChapters(subjectId: number, grade: number): Promise<Chapter[]> {

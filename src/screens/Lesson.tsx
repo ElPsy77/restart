@@ -3,11 +3,13 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { BottomSheet, ConfirmSheet, Oyu } from '../components/ui'
 import AudioPlayer from '../components/AudioPlayer'
 import ReportSheet from '../components/ReportSheet'
+import { PremiumLock } from '../components/PremiumLock'
 import { IconClose, IconPlay, IconReload } from '../components/icons'
 import streakFire from '../assets/icons/streak-fire.svg'
 import { checkTask, completeLesson, completeWeeklyTest, getLessonsWithIntro, getTasks, getTasksByIds, startWeeklyTest } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { randomMascot } from '../lib/characters'
+import { isPremium, lessonNeedsPremium, needsPremium } from '../lib/premium'
 import type { CheckResult, ResultState, Task } from '../lib/types'
 
 type Answer = string | string[] | [string, string][] | null
@@ -53,6 +55,8 @@ export default function Lesson({ weekly = false }: { weekly?: boolean }) {
   const [result, setResult] = useState<CheckResult | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  // урок предмета для Premium или недельный тест без Premium (например, открыли по прямой ссылке)
+  const [locked, setLocked] = useState(false)
   const [checkError, setCheckError] = useState(false)
   const [confirmExit, setConfirmExit] = useState(false)
   const [report, setReport] = useState(false)
@@ -64,6 +68,7 @@ export default function Lesson({ weekly = false }: { weekly?: boolean }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const mascot = useMemo(() => randomMascot(), [index])
   const home = weekly ? '/repeat' : '/'
+  const premium = isPremium(profile)
 
   useEffect(() => {
     if (!tasks) return
@@ -75,8 +80,12 @@ export default function Lesson({ weekly = false }: { weekly?: boolean }) {
   useEffect(() => {
     let alive = true // ответ устаревшего запроса (повторный запуск эффекта) игнорируем
     if (!weekly) {
-      getTasks(lessonId)
-        .then((t) => alive && setTasks(t))
+      Promise.all([getTasks(lessonId), premium ? false : lessonNeedsPremium(lessonId).catch(() => false)])
+        .then(([t, needs]) => {
+          if (!alive) return
+          if (needs) setLocked(true)
+          else setTasks(t)
+        })
         .catch(() => alive && setError('Тапсырмаларды жүктеу мүмкін болмады'))
     } else {
       startWeeklyTest()
@@ -89,12 +98,31 @@ export default function Lesson({ weekly = false }: { weekly?: boolean }) {
           setTestId(test.id)
           setTasks(list)
         })
-        .catch(() => alive && setError('Тестті жүктеу мүмкін болмады'))
+        .catch((e) => {
+          if (!alive) return
+          if (needsPremium(e)) setLocked(true)
+          else setError('Тестті жүктеу мүмкін болмады')
+        })
     }
     return () => {
       alive = false
     }
-  }, [lessonId, weekly])
+  }, [lessonId, weekly, premium])
+
+  if (locked) {
+    return (
+      <div className="screen">
+        <button className="close-top" onClick={() => navigate(home)} aria-label="Жабу">
+          <IconClose size={24} />
+        </button>
+        <PremiumLock
+          title={weekly ? 'Апталық тест — Premium-да' : 'Бұл сабақ — Premium-да'}
+          text={weekly ? 'Апталық қорытынды тест Premium жазылымымен ашылады.' : 'Бұл пәннің сабақтары Premium жазылымымен ашылады.'}
+          from={weekly ? '/weekly-test' : `/lesson/${lessonId}`}
+        />
+      </div>
+    )
+  }
 
   if (error) {
     return (
@@ -151,8 +179,10 @@ export default function Lesson({ weekly = false }: { weekly?: boolean }) {
       // первый урок за день продлевает стрик — сначала поздравляем
       if (!weekly && res.streak > streakBefore) setStreakState(state)
       else showResult(state)
-    } catch {
-      setError('Нәтижені сақтау мүмкін болмады')
+    } catch (e) {
+      // Premium закончился посреди урока
+      if (needsPremium(e)) setLocked(true)
+      else setError('Нәтижені сақтау мүмкін болмады')
       setBusy(false)
     }
   }

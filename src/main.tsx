@@ -8,6 +8,7 @@ import './screens/auth.css'
 import './screens/home.css'
 import './screens/lesson.css'
 import './screens/pages.css'
+import './screens/premium.css'
 import './desktop.css'
 import App from './App.tsx'
 
