@@ -106,6 +106,7 @@ function SubjectsView() {
               <td>{s.sort}</td>
               <td>
                 <Link to={`s/${s.id}`}>{s.title}</Link>
+                {s.premium && <span className="adm-chip adm-chip--yellow adm-chip--inline">Premium</span>}
               </td>
               <td className="adm-muted">{s.slug}</td>
               <td className="adm-muted">{ICONS[s.icon as keyof typeof ICONS] ?? s.icon}</td>
@@ -166,6 +167,11 @@ function SubjectForm({ value, onClose, onSaved }: { value: AdminSubject; onClose
           <input type="number" value={s.sort} onChange={(e) => setS({ ...s, sort: Number(e.target.value) })} />
         </Field>
       </div>
+      <label className="adm-radio adm-check">
+        <input type="checkbox" checked={!!s.premium} onChange={(e) => setS({ ...s, premium: e.target.checked })} />
+        Только с Premium
+      </label>
+      <p className="adm-field__hint">Без Premium ученик видит предмет с замком и предложение купить Premium.</p>
       {error && <p className="adm-error">{error}</p>}
     </Modal>
   )

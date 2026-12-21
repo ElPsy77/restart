@@ -7,6 +7,8 @@ import reloadYellow from '../assets/icons/reload-yellow.svg'
 import trajectoryIcon from '../assets/icons/trajectory.svg'
 import mathIcon from '../assets/icons/math.svg'
 import { CHARACTERS } from '../lib/characters'
+import { useAuth } from '../lib/auth'
+import { isPremium } from '../lib/premium'
 import { supabase } from '../lib/supabase'
 import { getThisWeekTest, getTrajectory } from '../lib/api'
 import type { TrajectoryRow, WeeklyTest } from '../lib/types'
@@ -22,6 +24,7 @@ const SUBJECT_KEY = 'restart.subject'
 
 export default function Repeat() {
   const navigate = useNavigate()
+  const { profile } = useAuth()
   const [weak, setWeak] = useState<Weak[] | null>(null)
   const [weekly, setWeekly] = useState<WeeklyTest | null | undefined>(undefined)
   const [path, setPath] = useState<TrajectoryRow[] | null>(null)
@@ -46,6 +49,8 @@ export default function Repeat() {
 
   const daily = weak?.[0]
   const weeklyDone = !!weekly?.completed_at
+  // недельный тест — в Premium; уже начатый на этой неделе можно закончить и без него
+  const weeklyLocked = !isPremium(profile) && !weekly
 
   function openSubject(subjectId: number) {
     localStorage.setItem(SUBJECT_KEY, String(subjectId))
@@ -61,14 +66,26 @@ export default function Repeat() {
             <img src={hubIcon} alt="" width={32} height={32} />
             <span>
               Апталық қорытынды тест
-              <small>{weeklyDone ? `Нәтиже: ${weekly!.correct}/${weekly!.total} · +${weekly!.points} ұпай` : '10 сұрақ · әр дұрыс жауапқа +20 ұпай'}</small>
+              <small>
+                {weeklyDone
+                  ? `Нәтиже: ${weekly!.correct}/${weekly!.total} · +${weekly!.points} ұпай`
+                  : weeklyLocked
+                    ? 'Premium · 10 сұрақ · әр дұрыс жауапқа +20 ұпай'
+                    : '10 сұрақ · әр дұрыс жауапқа +20 ұпай'}
+              </small>
             </span>
           </span>
           <span className="promo__text">Ұпайыңды еселендір!</span>
           <img className="promo__hero" src={CHARACTERS.shoqan} alt="" />
-          <button className="promo__btn" disabled={weeklyDone || weekly === undefined} onClick={() => navigate('/weekly-test')}>
-            {weeklyDone ? 'Келесі тест — келесі аптада' : 'Тапсыру'}
-          </button>
+          {weeklyLocked && weekly !== undefined ? (
+            <button className="promo__btn" onClick={() => navigate('/premium', { state: { from: '/repeat' } })}>
+              Premium-мен ашу
+            </button>
+          ) : (
+            <button className="promo__btn" disabled={weeklyDone || weekly === undefined} onClick={() => navigate('/weekly-test')}>
+              {weeklyDone ? 'Келесі тест — келесі аптада' : 'Тапсыру'}
+            </button>
+          )}
         </div>
 
         <button className="promo promo--yellow" onClick={() => (daily ? navigate(`/lesson/${daily.lesson_id}`) : navigate('/'))}>

@@ -145,3 +145,16 @@ export const IconForward = ({ size, ...p }: P) => (
     <path d="M20 4v4.5h-4.5" />
   </svg>
 )
+export const IconLock = ({ size, ...p }: P) => (
+  <svg {...base(size, p)}>
+    <rect x="5" y="10.5" width="14" height="10" rx="2" />
+    <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" />
+    <path d="M12 14.5v2" />
+  </svg>
+)
+export const IconCrown = ({ size, ...p }: P) => (
+  <svg {...base(size, p)}>
+    <path d="M4 8.5 8 12l4-6 4 6 4-3.5-1.5 9.5h-13L4 8.5Z" />
+    <path d="M6 20.5h12" />
+  </svg>
+)

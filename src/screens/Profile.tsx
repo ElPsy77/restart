@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ConfirmSheet, Field, Navbar, Oyu } from '../components/ui'
-import { IconArrowIn, IconArrowOut, IconChevronRight, IconClose, IconLogout, IconSend } from '../components/icons'
+import { IconArrowIn, IconArrowOut, IconChevronRight, IconClose, IconCrown, IconLogout, IconSend } from '../components/icons'
 import fireIcon from '../assets/icons/fire.svg'
 import coinIcon from '../assets/icons/coin.svg'
 import multiplierIcon from '../assets/icons/multiplier.svg'
@@ -16,6 +16,7 @@ import { changePassword, deleteAccount, getTransactions, requestWithdraw, signOu
 import { INSTAGRAM, PHONE, SUPPORT_EMAIL, TELEGRAM } from '../lib/contacts'
 import { formatPhone } from '../lib/phone'
 import { disableReminders, enableReminders, ReminderError, reminderStatus, type ReminderStatus } from '../lib/push'
+import { isPremium, premiumDate, priceText } from '../lib/premium'
 import type { Transaction } from '../lib/types'
 
 const money = (n: number) => new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 }).format(n)
@@ -253,6 +254,18 @@ export default function Profile() {
             </small>
           </span>
           <span className="profile-row__action">Өтінім беру</span>
+          <IconChevronRight size={18} />
+        </button>
+
+        <button className="profile-row profile-row--premium" onClick={() => navigate('/premium', { state: { from: '/profile' } })}>
+          <span className="profile-row__ico profile-row__ico--premium">
+            <IconCrown size={20} />
+          </span>
+          <span className="profile-row__main">
+            Premium
+            <small>{isPremium(profile) ? `${premiumDate(profile.premium_until!)} дейін белсенді` : `${priceText} / ай · барлық пәндер`}</small>
+          </span>
+          <span className="profile-row__action">{isPremium(profile) ? 'Белсенді' : 'Қосу'}</span>
           <IconChevronRight size={18} />
         </button>
 

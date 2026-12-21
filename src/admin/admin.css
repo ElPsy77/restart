@@ -307,6 +307,14 @@
   background: #ffe1e1;
   color: var(--red);
 }
+.adm-chip--inline {
+  margin-left: 8px;
+  vertical-align: 1px;
+}
+.adm-check {
+  margin-bottom: 4px;
+  cursor: pointer;
+}
 .adm-search {
   width: 320px;
   padding: 9px 12px;

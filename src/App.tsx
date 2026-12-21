@@ -13,6 +13,7 @@ import Leaderboard from './screens/Leaderboard'
 import Repeat from './screens/Repeat'
 import News from './screens/News'
 import Notifications from './screens/Notifications'
+import Premium from './screens/Premium'
 import { Legal } from './screens/Simple'
 import { Logo } from './components/ui'
 import { syncReminders } from './lib/push'
@@ -72,6 +73,7 @@ function StudentApp() {
         <Route path="/leaderboard" element={<Private><Leaderboard /></Private>} />
         <Route path="/profile" element={<Private><Profile /></Private>} />
         <Route path="/notifications" element={<Private><Notifications /></Private>} />
+        <Route path="/premium" element={<Private><Premium /></Private>} />
         <Route path="/lesson/:id" element={<Private><Lesson /></Private>} />
         <Route path="/weekly-test" element={<Private><Lesson weekly /></Private>} />
         <Route path="/lesson/:id/video" element={<Private><Video /></Private>} />

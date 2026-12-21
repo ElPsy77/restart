@@ -1,0 +1,230 @@
+/* ---------- Premium ---------- */
+.premium {
+  gap: 0;
+}
+.premium__close {
+  position: absolute;
+  z-index: 2;
+  top: calc(var(--safe-top) + 16px);
+  right: 16px;
+  color: var(--white);
+}
+.premium-hero {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  margin: calc(-16px - var(--safe-top)) -16px 0;
+  padding: calc(var(--safe-top) + 44px) 16px 26px;
+  min-height: 210px;
+  background: linear-gradient(160deg, var(--blue) 0%, var(--blue-dark) 100%);
+  color: var(--white);
+}
+.premium-hero__badge {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 20px;
+  background: var(--yellow);
+  color: #5a3b00;
+  font-size: 13px;
+  font-weight: 700;
+}
+.premium-hero h1 {
+  position: relative;
+  max-width: 62%;
+  margin: 14px 0 0;
+  font-family: var(--font-display);
+  font-size: 34px;
+  line-height: 1.05;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.premium-hero p {
+  position: relative;
+  max-width: 58%;
+  margin: 10px 0 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.35;
+  opacity: 0.92;
+}
+.premium-hero__img {
+  position: absolute;
+  right: -6px;
+  bottom: -8px;
+  width: 150px;
+  height: 196px;
+  object-fit: cover;
+  object-position: top;
+}
+.premium-price {
+  margin: 22px 0 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--grey-label);
+}
+.premium-price b {
+  color: var(--text);
+  font-size: 32px;
+  font-weight: 800;
+}
+.premium-status {
+  margin-top: 20px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-radius: var(--radius-lg);
+  background: #d8f6e1;
+}
+.premium-status__ico,
+.premium-list__ico {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: var(--white);
+}
+.premium-status__ico {
+  width: 32px;
+  height: 32px;
+  background: var(--green);
+}
+.premium-status > span:last-child {
+  display: flex;
+  flex-direction: column;
+}
+.premium-status b {
+  font-size: 17px;
+}
+.premium-status small {
+  margin-top: 2px;
+  color: var(--green-dark);
+  font-size: 13px;
+  font-weight: 600;
+}
+.premium-list {
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.premium-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.premium-list li > span:last-child {
+  display: flex;
+  flex-direction: column;
+}
+.premium-list small {
+  margin-top: 2px;
+  color: var(--grey-label);
+  font-size: 12px;
+  font-weight: 500;
+}
+.premium-list__ico {
+  width: 24px;
+  height: 24px;
+  margin-top: 1px;
+  background: var(--blue);
+}
+.premium-demo {
+  margin: 20px 0 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: #fff1c4;
+  color: #7a5000;
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: center;
+}
+.premium__cta {
+  flex: none;
+  margin-top: 12px;
+  font-size: 18px;
+}
+.premium__cancel {
+  font-size: 14px;
+}
+
+/* ---------- Карточка «нужен Premium» ---------- */
+.premium-lock {
+  margin-top: 20px;
+  padding: 24px 18px 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border: 1px dashed var(--blue-40);
+  border-radius: var(--radius-lg);
+  background: var(--blue-10);
+  text-align: center;
+}
+.premium-lock__ico {
+  width: 56px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--white);
+  color: var(--blue);
+  box-shadow: 0 4px 14px rgba(16, 76, 170, 0.12);
+}
+.premium-lock__title {
+  margin: 14px 0 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+.premium-lock__text {
+  margin: 6px 0 0;
+  color: var(--grey-label);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.premium-lock__btn {
+  margin-top: 16px;
+  font-size: 17px;
+}
+
+/* на компьютере — карточка в колонке по центру */
+@media (min-width: 1024px) {
+  .premium-hero {
+    margin: 32px 0 0;
+    padding-top: 36px;
+    border-radius: var(--radius-lg);
+  }
+  .premium__close {
+    top: 16px;
+  }
+  .premium__cta {
+    margin-bottom: 32px;
+  }
+}
+
+/* значок замка в списке предметов */
+.subject-list__lock {
+  margin-left: 8px;
+  vertical-align: -3px;
+  color: var(--grey-label);
+}
+.subject-list .on .subject-list__lock {
+  color: inherit;
+}
+
+/* строка Premium в профиле */
+.profile-row--premium {
+  border-color: var(--yellow);
+}
+.profile-row__ico--premium {
+  background: #fff1c4;
+  color: #9a6400;
+}

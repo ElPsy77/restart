@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { BottomSheet, Navbar, Oyu, TopStats } from '../components/ui'
 import ReportSheet from '../components/ReportSheet'
-import { IconCheck } from '../components/icons'
+import { PremiumLock } from '../components/PremiumLock'
+import { IconCheck, IconLock } from '../components/icons'
 import burgerIcon from '../assets/icons/burger.svg'
 import lessonBlue from '../assets/icons/lesson-blue.svg'
 import lessonYellow from '../assets/icons/lesson-yellow-active.svg'
@@ -13,6 +14,7 @@ import { useAuth } from '../lib/auth'
 import { useDesktop } from '../lib/useDesktop'
 import { getChapters, getProgress, getSubjects, hasIntro } from '../lib/api'
 import { CHARACTERS } from '../lib/characters'
+import { isPremium } from '../lib/premium'
 import type { Chapter, Lesson, LessonProgress, Subject } from '../lib/types'
 
 const SUBJECT_KEY = 'restart.subject'
@@ -60,6 +62,9 @@ export default function Home() {
 
   if (!profile) return null
   const subject = subjects.find((s) => s.id === subjectId)
+  const premium = isPremium(profile)
+  // предмет только для Premium: вместо уроков — предложение купить Premium
+  const locked = !!subject?.premium && !premium
 
   // Урок открыт, если предыдущий в разделе пройден
   const isUnlocked = (chapter: Chapter, idx: number) => idx === 0 || progress.get(chapter.lessons[idx - 1].id)?.completed
@@ -85,7 +90,15 @@ export default function Home() {
         {!chapters && !error && <div className="loader" />}
         {chapters?.length === 0 && <p className="hint">Бұл пән бойынша сабақтар әзірге жоқ</p>}
 
-        {chapters?.map((ch) => {
+        {locked && chapters && chapters.length > 0 && (
+          <PremiumLock
+            title={`${subject!.title} — Premium пәні`}
+            text={`Бұл пәнде ${chapters.reduce((n, ch) => n + ch.lessons.length, 0)} сабақ бар. Олар Premium жазылымымен ашылады.`}
+            from="/"
+          />
+        )}
+
+        {!locked && chapters?.map((ch) => {
           const yellow = ch.color === 'yellow'
           const doneCount = ch.lessons.filter((l) => progress.get(l.id)?.completed).length
           return (
@@ -164,6 +177,7 @@ export default function Home() {
                   }}
                 >
                   {s.title}
+                  {s.premium && !premium && <IconLock size={18} className="subject-list__lock" aria-label="Premium" />}
                 </button>
               ))}
             </div>
