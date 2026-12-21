@@ -106,7 +106,7 @@ jobs:
           "$ANDROID_HOME/build-tools/$BT/apksigner" verify --print-certs Restart.apk | tee signature.txt
           grep -q "certificate SHA-256 digest" signature.txt
           SIZE=$(du -h Restart.apk | cut -f1)
-          echo "::notice title=APK $VERSION_NAME собран::$SIZE, $(grep 'certificate DN' signature.txt | head -1)"
+          echo "::notice title=APK $VERSION_NAME собран::$SIZE; $(grep 'certificate DN' signature.txt | head -1)"
 
       - uses: actions/upload-artifact@v7
         with:

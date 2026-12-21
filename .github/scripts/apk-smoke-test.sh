@@ -61,4 +61,4 @@ if [ -z "$found" ]; then
 fi
 
 texts=$(grep -oE '(text|content-desc)="[^"]+"' "$OUT/ui.xml" | sed -E 's/^[a-z-]+="//; s/"$//' | awk '!seen[$0]++' | paste -sd '|' - | cut -c1-300)
-echo "::notice title=Приложение запустилось, экран входа открыт::$texts"
+echo "::notice title=Приложение запустилось и открыло экран входа::$texts"
