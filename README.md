@@ -81,7 +81,7 @@ select id from public.profiles where phone = '77001234567';  -- номер бе�
 ## Контент
 
 Предметы, разделы, уроки и задания — таблицы `subjects`, `chapters`, `lessons`, `tasks`, правильные ответы — `task_answers`.
-Удобнее всего править их в админке; можно и в Supabase Dashboard → Table Editor. Примеры — `supabase/migrations/0002_seed.sql`.
+Удобнее всего править их в админке; можно и в Supabase Dashboard → Table Editor. Примеры — `supabase/migrations/0002_seed.sql` (математика, английский) и `0008_literature_chemistry.sql` (Әдебиет: «Ұлы тұлғалар» — Абай, Байтұрсынұлы, Уәлиханов, Дулатұлы; Химия: «Химияға кіріспе»).
 
 Формат `tasks.payload` / `task_answers.answer`:
 
