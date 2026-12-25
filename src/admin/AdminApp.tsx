@@ -12,6 +12,7 @@ import NotificationsAdmin from './pages/NotificationsAdmin'
 import Reports from './pages/Reports'
 import Withdrawals from './pages/Withdrawals'
 import Students from './pages/Students'
+import Teachers from './pages/Teachers'
 import './admin.css'
 
 const SECTIONS = [
@@ -23,6 +24,7 @@ const SECTIONS = [
   { to: '/admin/reports', label: 'Ошибки в заданиях' },
   { to: '/admin/withdrawals', label: 'Заявки на вывод' },
   { to: '/admin/students', label: 'Ученики' },
+  { to: '/admin/teachers', label: 'Преподаватели' },
 ]
 
 export default function AdminApp() {
@@ -78,6 +80,7 @@ export default function AdminApp() {
           <Route path="reports" element={<Reports />} />
           <Route path="withdrawals" element={<Withdrawals />} />
           <Route path="students" element={<Students />} />
+          <Route path="teachers" element={<Teachers />} />
           <Route path="*" element={<Navigate to="/admin" replace />} />
         </Routes>
       </main>

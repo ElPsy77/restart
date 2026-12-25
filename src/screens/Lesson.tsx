@@ -10,6 +10,7 @@ import { checkTask, completeLesson, completeWeeklyTest, getLessonsWithIntro, get
 import { useAuth } from '../lib/auth'
 import { randomMascot } from '../lib/characters'
 import { isPremium, lessonNeedsPremium, needsPremium } from '../lib/premium'
+import { checkAssignmentTask, completeAssignment, startAssignment } from '../lib/teacherTasks'
 import type { CheckResult, ResultState, Task } from '../lib/types'
 
 type Answer = string | string[] | [string, string][] | null
@@ -42,10 +43,13 @@ function formatAnswer(answer: unknown): string {
   return String(answer)
 }
 
-// weekly — недельный тест: задания из пройденных уроков, результат один раз в неделю
-export default function Lesson({ weekly = false }: { weekly?: boolean }) {
+// lesson — урок; weekly — недельный тест: задания из пройденных уроков, результат один раз в неделю;
+// assignment — задание преподавателя: сдаётся один раз, начатое продолжается с того же вопроса
+export default function Lesson({ mode = 'lesson' }: { mode?: 'lesson' | 'weekly' | 'assignment' }) {
+  const weekly = mode === 'weekly'
+  const assignment = mode === 'assignment'
   const { id } = useParams()
-  const lessonId = Number(id)
+  const lessonId = Number(id) // в режиме assignment — id задания
   const navigate = useNavigate()
   const { profile, refreshProfile } = useAuth()
   const [tasks, setTasks] = useState<Task[] | null>(null)
@@ -67,19 +71,30 @@ export default function Lesson({ weekly = false }: { weekly?: boolean }) {
   // новый персонаж для каждого задания
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const mascot = useMemo(() => randomMascot(), [index])
-  const home = weekly ? '/repeat' : '/'
+  const home = weekly ? '/repeat' : assignment ? '/tasks' : '/'
   const premium = isPremium(profile)
+  const userId = profile?.id
 
   useEffect(() => {
     if (!tasks) return
-    getLessonsWithIntro([...new Set(tasks.map((t) => t.lesson_id))])
+    getLessonsWithIntro([...new Set(tasks.map((t) => t.lesson_id).filter((l) => l !== null))])
       .then(setWithIntro)
       .catch(() => {})
   }, [tasks])
 
   useEffect(() => {
     let alive = true // ответ устаревшего запроса (повторный запуск эффекта) игнорируем
-    if (!weekly) {
+    if (mode === 'assignment') {
+      if (!userId) return
+      startAssignment(lessonId, userId)
+        .then((run) => {
+          if (!alive) return
+          if (run.done) return setError(`Бұл тапсырманы орындадың. Нәтиже: ${run.done.correct}/${run.done.total}`)
+          setIndex(run.start)
+          setTasks(run.tasks)
+        })
+        .catch(() => alive && setError('Тапсырмаларды жүктеу мүмкін болмады'))
+    } else if (mode === 'lesson') {
       Promise.all([getTasks(lessonId), premium ? false : lessonNeedsPremium(lessonId).catch(() => false)])
         .then(([t, needs]) => {
           if (!alive) return
@@ -107,7 +122,7 @@ export default function Lesson({ weekly = false }: { weekly?: boolean }) {
     return () => {
       alive = false
     }
-  }, [lessonId, weekly, premium])
+  }, [lessonId, mode, premium, userId])
 
   if (locked) {
     return (
@@ -139,9 +154,9 @@ export default function Lesson({ weekly = false }: { weekly?: boolean }) {
   if (tasks.length === 0) {
     return (
       <div className="screen">
-        <p className="hint">Бұл сабақта тапсырма жоқ</p>
+        <p className="hint">{assignment ? 'Тапсырма табылмады' : 'Бұл сабақта тапсырма жоқ'}</p>
         <div className="spacer" />
-        <button className="btn btn--primary" onClick={() => navigate(home)}>Басты бет</button>
+        <button className="btn btn--primary" onClick={() => navigate(home)}>{assignment ? 'Артқа қайту' : 'Басты бет'}</button>
       </div>
     )
   }
@@ -154,7 +169,8 @@ export default function Lesson({ weekly = false }: { weekly?: boolean }) {
     setBusy(true)
     setCheckError(false)
     try {
-      setResult(await checkTask(task.id, giveUp ? null : toPayload(task, answer)))
+      const given = giveUp ? null : toPayload(task, answer)
+      setResult(await (assignment ? checkAssignmentTask : checkTask)(task.id, given))
     } catch {
       // сбой связи не должен сбрасывать урок: показываем сообщение, ответ можно отправить ещё раз
       setCheckError(true)
@@ -173,11 +189,11 @@ export default function Lesson({ weekly = false }: { weekly?: boolean }) {
     setBusy(true)
     try {
       const streakBefore = profile?.streak ?? 0
-      const res = weekly ? await completeWeeklyTest(testId!) : await completeLesson(lessonId)
+      const res = await (weekly ? completeWeeklyTest(testId!) : assignment ? completeAssignment(lessonId) : completeLesson(lessonId))
       await refreshProfile()
-      const state: ResultState = weekly ? { ...res, kind: 'weekly' } : { ...res, kind: 'lesson', lessonId }
+      const state: ResultState = mode === 'lesson' ? { ...res, kind: 'lesson', lessonId } : { ...res, kind: mode }
       // первый урок за день продлевает стрик — сначала поздравляем
-      if (!weekly && res.streak > streakBefore) setStreakState(state)
+      if (mode === 'lesson' && res.streak > streakBefore) setStreakState(state)
       else showResult(state)
     } catch (e) {
       // Premium закончился посреди урока
@@ -211,9 +227,9 @@ export default function Lesson({ weekly = false }: { weekly?: boolean }) {
         <span className="task-head__x">x{profile?.multiplier ?? 1}</span>
       </div>
 
-      {weekly && (
+      {mode !== 'lesson' && (
         <p className="task-kicker">
-          Апталық тест · {index + 1}/{tasks.length}
+          {weekly ? 'Апталық тест' : 'Мұғалімнен'} · {index + 1}/{tasks.length}
         </p>
       )}
       <h1 className="task-prompt">{task.prompt}</h1>
@@ -255,7 +271,7 @@ export default function Lesson({ weekly = false }: { weekly?: boolean }) {
           <span>Тексеру</span>
         </button>
         <div className="task-extra">
-          {withIntro.has(task.lesson_id) && (
+          {task.lesson_id !== null && withIntro.has(task.lesson_id) && (
             <button onClick={() => navigate(`/lesson/${task.lesson_id}/video`)}>
               Видео
               <span className="task-extra__play">
@@ -278,9 +294,12 @@ export default function Lesson({ weekly = false }: { weekly?: boolean }) {
           actionLabel={index + 1 < tasks.length ? 'Жалғастыру' : 'Аяқтау'}
           onAction={next}
           footer={
-            <button className="sheet__report" onClick={() => setReport(true)}>
-              Қате таптыңыз ба?
-            </button>
+            // сообщения об ошибках привязаны к заданиям уроков
+            !assignment && (
+              <button className="sheet__report" onClick={() => setReport(true)}>
+                Қате таптыңыз ба?
+              </button>
+            )
           }
         />
       )}
@@ -290,8 +309,8 @@ export default function Lesson({ weekly = false }: { weekly?: boolean }) {
       {confirmExit && (
         <ConfirmSheet
           title="Сенімдісіз бе?"
-          text="Бұл сабақтағы барлық жетістіктер жойылады"
-          danger
+          text={assignment ? 'Жауаптарың сақталды, кейін осы сұрақтан жалғастыра аласың' : 'Бұл сабақтағы барлық жетістіктер жойылады'}
+          danger={!assignment}
           actionLabel="Жалғастыру"
           onAction={() => setConfirmExit(false)}
           linkLabel="Шығу"

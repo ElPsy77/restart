@@ -3,7 +3,7 @@
 import { supabase } from '../lib/supabase'
 import type { AppNotification, Chapter, Material, NewsItem, Profile, Task, TaskType } from '../lib/types'
 
-function unwrap<T>(res: { data: T | null; error: { message: string } | null }): T {
+export function unwrap<T>(res: { data: T | null; error: { message: string } | null }): T {
   if (res.error) throw new Error(res.error.message)
   return res.data as T
 }
@@ -97,7 +97,7 @@ export interface AdminTask {
 }
 
 // вставка или обновление строки (по id) с возвратом сохранённой строки
-async function save<T extends { id?: number }>(table: string, row: T): Promise<T & { id: number }> {
+export async function save<T extends { id?: number }>(table: string, row: T): Promise<T & { id: number }> {
   const { id, ...rest } = row as T & Record<string, unknown>
   const values = rest as Record<string, unknown>
   const res = id
@@ -106,7 +106,7 @@ async function save<T extends { id?: number }>(table: string, row: T): Promise<T
   return unwrap(res) as T & { id: number }
 }
 
-async function remove(table: string, id: number) {
+export async function remove(table: string, id: number) {
   unwrap(await supabase.from(table).delete().eq('id', id))
 }
 
@@ -189,6 +189,27 @@ export async function findStudentByPhone(phone: string): Promise<Student | null>
 
 export async function creditStudent(userId: string, amount: number, title: string) {
   unwrap(await supabase.rpc('admin_credit', { p_user: userId, p_amount: amount, p_title: title }))
+}
+
+// ---------- Преподаватели (панель /teacher, миграция 0014_teachers.sql) ----------
+
+export interface Teacher {
+  user_id: string
+  created_at: string
+  profile?: Student
+}
+
+export async function getTeachers(): Promise<Teacher[]> {
+  const rows = unwrap(await supabase.from('teachers').select('*').order('created_at')) as Teacher[]
+  const people = await getStudentsByIds(rows.map((r) => r.user_id))
+  return rows.map((r) => ({ ...r, profile: people.get(r.user_id) }))
+}
+
+export async function addTeacher(userId: string) {
+  unwrap(await supabase.from('teachers').upsert({ user_id: userId }, { onConflict: 'user_id', ignoreDuplicates: true }))
+}
+export async function removeTeacher(userId: string) {
+  unwrap(await supabase.from('teachers').delete().eq('user_id', userId))
 }
 
 // ---------- Сообщения об ошибках ----------

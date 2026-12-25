@@ -1,0 +1,205 @@
+/* ---------- Главная: полоска «Мұғалімнен» ---------- */
+.teacher-bar {
+  flex: none;
+  margin-top: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 2px solid var(--blue);
+  border-radius: var(--radius-lg);
+  background: var(--blue-10);
+  color: var(--blue);
+  text-align: left;
+}
+.teacher-bar__ico,
+.tt-item__ico {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--blue);
+  color: var(--white);
+}
+.teacher-bar__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 700;
+}
+.teacher-bar__main small {
+  color: #6b7280;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* ---------- Список заданий и карточек ---------- */
+.tt-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.tt-item {
+  flex: none;
+  width: 100%;
+  padding: 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid var(--grey-60);
+  border-radius: 14px;
+  background: var(--white);
+  color: var(--blue);
+  text-align: left;
+}
+.tt-item--done {
+  background: var(--grey-20);
+  border-color: var(--grey-20);
+  cursor: default;
+}
+.tt-item--done .tt-item__ico {
+  background: var(--green);
+}
+.tt-item__ico--cards {
+  background: var(--purple);
+}
+.tt-item__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.tt-item__main b {
+  font-size: 16px;
+  font-weight: 700;
+}
+.tt-item__main small,
+.tt-item__note {
+  color: #6b7280;
+  font-size: 12px;
+}
+.tt-item__text {
+  font-size: 14px;
+  white-space: pre-line;
+}
+.tt-item__note {
+  font-size: 13px;
+  font-weight: 600;
+}
+.tt-item__note--late {
+  color: #c2410c;
+}
+.tt-item__bar {
+  margin-top: 4px;
+  height: 6px;
+  border-radius: 6px;
+  background: #e6e6e6;
+  overflow: hidden;
+}
+.tt-item__bar i {
+  display: block;
+  height: 100%;
+  border-radius: 6px;
+  background: var(--purple);
+}
+
+/* ---------- Карточки ---------- */
+.cards__count {
+  color: var(--blue);
+  font-size: 13px;
+  font-weight: 800;
+}
+.flip {
+  flex: none;
+  width: 100%;
+  margin: 28px 0 20px;
+  perspective: 1200px;
+}
+/* стороны лежат друг на друге в одной ячейке: высота — по самой длинной, текст не обрезается */
+.flip__inner {
+  display: grid;
+  min-height: 320px;
+  transform-style: preserve-3d;
+  transition: transform 0.45s;
+}
+.flip--on .flip__inner {
+  transform: rotateY(180deg);
+}
+.flip__side {
+  grid-area: 1 / 1;
+  padding: 24px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  border-radius: 20px;
+  background: var(--blue);
+  color: var(--white);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.flip__side--back {
+  background: var(--white);
+  border: 2px solid var(--blue);
+  color: var(--text);
+  transform: rotateY(180deg);
+}
+.flip__text {
+  max-width: 100%;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.flip__text--long {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.flip__side small {
+  font-size: 13px;
+  font-weight: 500;
+  opacity: 0.85;
+}
+.cards__actions {
+  display: flex;
+  gap: 10px;
+}
+.cards__actions .btn {
+  flex: 1;
+  font-size: 16px;
+}
+.cards__again {
+  background: #fff1c4;
+  color: #8a5600;
+}
+.cards__know {
+  background: var(--green-dark);
+  color: var(--white);
+}
+.cards-end__sum {
+  margin: 0;
+  color: var(--blue);
+  font-size: 64px;
+  font-weight: 800;
+  text-align: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .flip__inner {
+    transition: none;
+  }
+}

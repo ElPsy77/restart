@@ -9,6 +9,7 @@ import './screens/home.css'
 import './screens/lesson.css'
 import './screens/pages.css'
 import './screens/premium.css'
+import './screens/teacher-tasks.css'
 import './desktop.css'
 import App from './App.tsx'
 

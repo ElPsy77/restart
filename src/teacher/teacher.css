@@ -1,0 +1,65 @@
+/* Панель преподавателя: дополнения к admin.css */
+.tch-links {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.tch-links a {
+  color: inherit;
+  text-decoration: none;
+}
+.tch-head {
+  flex-wrap: wrap;
+}
+.tch-head .adm-chip {
+  vertical-align: 4px;
+}
+.tch-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.adm-main > .tch-section {
+  margin: 28px 0 12px;
+}
+.tch-cards {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.tch-card {
+  display: grid;
+  grid-template-columns: 26px 1fr 1fr 32px;
+  align-items: center;
+  gap: 10px;
+}
+.tch-card__n {
+  color: var(--grey-label);
+  text-align: right;
+}
+.tch-card textarea {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid var(--input-border);
+  border-radius: 8px;
+  background: var(--input-bg);
+  font: inherit;
+  color: var(--text);
+  resize: vertical;
+}
+@media (max-width: 860px) {
+  .tch-links {
+    flex-direction: row;
+    gap: 16px;
+  }
+  .tch-card {
+    grid-template-columns: 22px 1fr 32px;
+  }
+  .tch-card textarea:last-of-type {
+    grid-column: 2;
+  }
+  .tch-card .adm-icon-btn {
+    grid-column: 3;
+    grid-row: 1;
+  }
+}

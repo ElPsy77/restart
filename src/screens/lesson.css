@@ -235,6 +235,9 @@
   font-weight: 700;
   text-transform: uppercase;
 }
+.task-extra button:only-child {
+  grid-column: 1 / -1;
+}
 .task-extra button + button {
   border-left: 1px solid var(--yellow);
 }

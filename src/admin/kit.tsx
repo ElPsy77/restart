@@ -1,6 +1,20 @@
-// Небольшие элементы интерфейса админки: поля, окно, загрузка файла.
+// Небольшие элементы интерфейса админки и панели преподавателя: путь, поля, окно, загрузка файла.
 import { useRef, useState, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import { uploadFile } from './adminApi'
+
+export function Crumbs({ items }: { items: { label: string; to?: string }[] }) {
+  return (
+    <nav className="adm-crumbs">
+      {items.map((c, i) => (
+        <span key={i}>
+          {c.to ? <Link to={c.to}>{c.label}</Link> : c.label}
+          {i < items.length - 1 && ' / '}
+        </span>
+      ))}
+    </nav>
+  )
+}
 
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (

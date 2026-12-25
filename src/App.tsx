@@ -14,12 +14,15 @@ import Repeat from './screens/Repeat'
 import News from './screens/News'
 import Notifications from './screens/Notifications'
 import Premium from './screens/Premium'
+import TeacherTasks from './screens/TeacherTasks'
+import Cards from './screens/Cards'
 import { Legal } from './screens/Simple'
 import { Logo } from './components/ui'
 import { syncReminders } from './lib/push'
 
-// админка грузится отдельным файлом, только когда её открывают
+// админка и панель преподавателя грузятся отдельными файлами, только когда их открывают
 const AdminApp = lazy(() => import('./admin/AdminApp'))
+const TeacherApp = lazy(() => import('./teacher/TeacherApp'))
 
 function Splash() {
   return (
@@ -75,7 +78,10 @@ function StudentApp() {
         <Route path="/notifications" element={<Private><Notifications /></Private>} />
         <Route path="/premium" element={<Private><Premium /></Private>} />
         <Route path="/lesson/:id" element={<Private><Lesson /></Private>} />
-        <Route path="/weekly-test" element={<Private><Lesson weekly /></Private>} />
+        <Route path="/weekly-test" element={<Private><Lesson mode="weekly" /></Private>} />
+        <Route path="/tasks" element={<Private><TeacherTasks /></Private>} />
+        <Route path="/assignment/:id" element={<Private><Lesson mode="assignment" /></Private>} />
+        <Route path="/deck/:id" element={<Private><Cards /></Private>} />
         <Route path="/lesson/:id/video" element={<Private><Video /></Private>} />
         <Route path="/lesson/:id/result" element={<Private><Result /></Private>} />
         <Route path="/result" element={<Private><Result /></Private>} />
@@ -91,6 +97,7 @@ export default function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/admin/*" element={<Suspense fallback={<Splash />}><AdminApp /></Suspense>} />
+          <Route path="/teacher/*" element={<Suspense fallback={<Splash />}><TeacherApp /></Suspense>} />
           <Route path="*" element={<StudentApp />} />
         </Routes>
       </BrowserRouter>
