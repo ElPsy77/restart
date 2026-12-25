@@ -65,7 +65,8 @@ export type TaskType = 'choice' | 'input' | 'match' | 'letters'
 
 export interface Task {
   id: number
-  lesson_id: number
+  /** null — вопрос из задания преподавателя */
+  lesson_id: number | null
   sort: number
   type: TaskType
   prompt: string
@@ -102,7 +103,7 @@ export interface LessonResult {
 
 /** то, что экран результата получает через history.state */
 export interface ResultState extends LessonResult {
-  kind?: 'lesson' | 'weekly'
+  kind?: 'lesson' | 'weekly' | 'assignment'
   lessonId?: number
 }
 

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { BottomSheet, Navbar, Oyu, TopStats } from '../components/ui'
 import ReportSheet from '../components/ReportSheet'
 import { PremiumLock } from '../components/PremiumLock'
-import { IconCheck, IconLock } from '../components/icons'
+import { IconCheck, IconChevronRight, IconLock, IconTask } from '../components/icons'
 import burgerIcon from '../assets/icons/burger.svg'
 import lessonBlue from '../assets/icons/lesson-blue.svg'
 import lessonYellow from '../assets/icons/lesson-yellow-active.svg'
@@ -16,6 +16,7 @@ import { useFitText } from '../lib/useFitText'
 import { getChapters, getProgress, getSubjects, hasIntro } from '../lib/api'
 import { CHARACTERS } from '../lib/characters'
 import { isPremium } from '../lib/premium'
+import { getTeacherFeed, type TeacherFeed } from '../lib/teacherTasks'
 import type { Chapter, Lesson, LessonProgress, Subject } from '../lib/types'
 
 const SUBJECT_KEY = 'restart.subject'
@@ -32,6 +33,7 @@ export default function Home() {
   const [needVideo, setNeedVideo] = useState<Lesson | null>(null)
   const [report, setReport] = useState(false)
   const [error, setError] = useState('')
+  const [feed, setFeed] = useState<TeacherFeed | null>(null)
 
   const grade = profile?.grade
 
@@ -51,6 +53,14 @@ export default function Home() {
       .then((p) => setProgress(new Map(p.map((x) => [x.lesson_id, x]))))
       .catch(() => {})
   }, [])
+
+  // задания и карточки от преподавателя: если их нет или запрос не удался, полоски на экране просто нет
+  useEffect(() => {
+    if (grade == null) return
+    getTeacherFeed()
+      .then(setFeed)
+      .catch(() => setFeed(null))
+  }, [grade])
 
   useEffect(() => {
     if (!subjectId || !profile) return
@@ -86,6 +96,8 @@ export default function Home() {
           <img src={burgerIcon} alt="" width={32} height={30} />
           <span>{subject?.title ?? '...'}</span>
         </button>
+
+        {feed && feed.assignments.length + feed.decks.length > 0 && <TeacherBar feed={feed} onOpen={() => navigate('/tasks')} />}
 
         {error && <p className="error-text">{error}</p>}
         {!chapters && !error && <div className="loader" />}
@@ -205,6 +217,27 @@ export default function Home() {
 
       {report && <ReportSheet taskId={null} onClose={() => setReport(false)} />}
     </>
+  )
+}
+
+// «Мұғалімнен»: сколько заданий ждут и сколько наборов карточек
+function TeacherBar({ feed, onOpen }: { feed: TeacherFeed; onOpen: () => void }) {
+  const left = feed.assignments.filter((a) => !a.completed_at).length
+  const parts = [
+    feed.assignments.length > 0 && (left > 0 ? `${left} тапсырма күтіп тұр` : 'Барлық тапсырма орындалды'),
+    feed.decks.length > 0 && `${feed.decks.length} карточка жинағы`,
+  ]
+  return (
+    <button className="teacher-bar" onClick={onOpen}>
+      <span className="teacher-bar__ico">
+        <IconTask size={24} />
+      </span>
+      <span className="teacher-bar__main">
+        Мұғалімнен
+        <small>{parts.filter(Boolean).join(' · ')}</small>
+      </span>
+      <IconChevronRight size={20} />
+    </button>
   )
 }
 

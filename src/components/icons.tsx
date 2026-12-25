@@ -116,6 +116,16 @@ export const IconClock = ({ size, ...p }: P) => (
     <path d="M12 7v5l3 2" />
   </svg>
 )
+export const IconTask = ({ size, ...p }: P) => (
+  <svg {...base(size, p)}>
+    <path d="M8 4.5H6a1.5 1.5 0 0 0-1.5 1.5v13A1.5 1.5 0 0 0 6 20.5h12a1.5 1.5 0 0 0 1.5-1.5V6A1.5 1.5 0 0 0 18 4.5h-2M8.5 3h7v3.5h-7zM8.5 13.5l2.5 2.5 4.5-5" />
+  </svg>
+)
+export const IconCards = ({ size, ...p }: P) => (
+  <svg {...base(size, p)}>
+    <path d="M4 9.5A1.5 1.5 0 0 1 5.5 8h10A1.5 1.5 0 0 1 17 9.5v9a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 4 18.5v-9ZM7.5 8V5.5A1.5 1.5 0 0 1 9 4h9.500A1.5 1.5 0 0 1 20 5.500V14a1.5 1.5 0 0 1-1.500 1.500H17M7.500 14h6" />
+  </svg>
+)
 export const IconBack = ({ size, ...p }: P) => (
   <svg {...base(size, p)}>
     <path d="m15 5-7 7 7 7" />

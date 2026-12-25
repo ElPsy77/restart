@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ConfirmSheet, Field, Navbar, Oyu } from '../components/ui'
-import { IconArrowIn, IconArrowOut, IconChevronRight, IconClose, IconCrown, IconLogout, IconSend } from '../components/icons'
+import { IconArrowIn, IconArrowOut, IconChevronRight, IconClose, IconCrown, IconLogout, IconSend, IconTask } from '../components/icons'
 import fireIcon from '../assets/icons/fire.svg'
 import coinIcon from '../assets/icons/coin.svg'
 import multiplierIcon from '../assets/icons/multiplier.svg'
@@ -17,6 +17,7 @@ import { INSTAGRAM, PHONE, SUPPORT_EMAIL, TELEGRAM } from '../lib/contacts'
 import { formatPhone } from '../lib/phone'
 import { disableReminders, enableReminders, ReminderError, reminderStatus, type ReminderStatus } from '../lib/push'
 import { isPremium, premiumDate, priceText } from '../lib/premium'
+import { isTeacher } from '../lib/teacherTasks'
 import type { Transaction } from '../lib/types'
 
 const money = (n: number) => new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 }).format(n)
@@ -39,8 +40,10 @@ export default function Profile() {
   const [msg, setMsg] = useState('')
   const [confirm, setConfirm] = useState<'logout' | 'delete' | null>(null)
   const [busy, setBusy] = useState(false)
+  const [teacher, setTeacher] = useState(false)
 
   useEffect(() => {
+    isTeacher().then(setTeacher)
     getTransactions().then(setTx).catch(() => {})
   }, [])
 
@@ -268,6 +271,19 @@ export default function Profile() {
           <span className="profile-row__action">{isPremium(profile) ? 'Белсенді' : 'Қосу'}</span>
           <IconChevronRight size={18} />
         </button>
+
+        {teacher && (
+          <button className="profile-row" onClick={() => navigate('/teacher')}>
+            <span className="profile-row__ico profile-row__ico--blue">
+              <IconTask size={20} />
+            </span>
+            <span className="profile-row__main">
+              Мұғалім панелі
+              <small>Тапсырмалар мен карточкалар құрастыру</small>
+            </span>
+            <IconChevronRight size={18} />
+          </button>
+        )}
 
         <label className="profile-row">
           <span className="profile-row__main">Сынып</span>

@@ -111,6 +111,11 @@
   color: var(--grey-label);
   font-size: 13px;
 }
+.adm-lead {
+  max-width: 720px;
+  margin: 0 0 16px;
+  line-height: 1.5;
+}
 .adm-warn {
   color: #e08600;
   font-weight: 600;
@@ -374,6 +379,9 @@
 .adm-grid3 {
   grid-template-columns: 1fr 2fr 1fr;
 }
+.adm-grid3--even {
+  grid-template-columns: repeat(3, 1fr);
+}
 .adm-inline {
   display: flex;
   align-items: center;
@@ -512,6 +520,7 @@
   }
   .adm-grid2,
   .adm-grid3,
+  .adm-grid3--even,
   .adm-material {
     grid-template-columns: 1fr;
   }

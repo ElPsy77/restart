@@ -14,6 +14,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 // «Сіз бірінші деңгейді сәтті аяқтадыңыз. Екінші деңгей ашылды.» — как в макете
 function levelText(res: ResultState) {
   if (res.kind === 'weekly') return 'Апталық тест аяқталды. Келесі тест — келесі аптада.'
+  if (res.kind === 'assignment') return 'Тапсырма орындалды. Нәтижеңді мұғалім көреді.'
   if (!res.level) return ''
   const done = `Сіз ${ordinal(res.level)} деңгейді сәтті аяқтадыңыз.`
   return res.last ? `${done} Тақырып бітті!` : `${done} ${cap(ordinal(res.level + 1))} деңгей ашылды.`
@@ -26,8 +27,9 @@ export default function Result() {
   const tone = pct >= 80 ? 'blue' : pct >= 50 ? 'yellow' : 'orange'
   const title = pct >= 80 ? 'Жарайсың!' : pct >= 50 ? 'Талпын!' : 'Қиын болды!'
   const points = res.points ?? res.correct * 10
-  const home = res.kind === 'weekly' ? '/repeat' : '/'
-  const canRetry = pct < 50 && res.kind !== 'weekly' && !!res.lessonId
+  const isLesson = !res.kind || res.kind === 'lesson'
+  const home = res.kind === 'weekly' ? '/repeat' : res.kind === 'assignment' ? '/tasks' : '/'
+  const canRetry = pct < 50 && isLesson && !!res.lessonId
   const r = 70
   const c = 2 * Math.PI * r
 
@@ -62,7 +64,7 @@ export default function Result() {
         {pct >= 50 && levelText(res) && <p className="result__text">{levelText(res)}</p>}
         {pct < 50 && (
           <p className="result__text">
-            {res.correct} / {res.total} дұрыс жауап. {res.kind === 'weekly' ? 'Тақырыптарды қайталап көр!' : 'Сабақты қайталап көр!'}
+            {res.correct} / {res.total} дұрыс жауап. {isLesson ? 'Сабақты қайталап көр!' : 'Тақырыптарды қайталап көр!'}
           </p>
         )}
       </div>
