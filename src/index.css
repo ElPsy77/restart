@@ -216,6 +216,8 @@ img {
   border: 1px solid var(--input-border);
   border-radius: var(--radius);
   background: var(--input-bg);
+  /* фон поля всегда светлый, поэтому цвет текста свой, а не от экрана (на входе с компьютера он белый) */
+  color: var(--text);
   transition: border-color 0.2s;
 }
 .field__box:focus-within {
