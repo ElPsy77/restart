@@ -1,48 +1,58 @@
-import { useEffect, useState } from 'react'
+// Главная админки: что ждёт решения и частые дела. Каждая кнопка ведёт сразу к делу.
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { getStats } from '../adminApi'
+import { ICON } from '../icons'
+import { lessonsText, plural, tasksText, useLoad } from '../utils'
 
-type Stats = Awaited<ReturnType<typeof getStats>>
+const ACTIONS: { to: string; icon: ReactNode; title: string; text: string }[] = [
+  { to: '/admin/content', icon: ICON.lessons, title: 'Добавить урок', text: 'Выберите предмет, добавьте видео и задания' },
+  { to: '/admin/teachers', icon: ICON.teachers, title: 'Назначить преподавателя', text: 'По номеру телефона' },
+  { to: '/admin/students', icon: ICON.students, title: 'Найти ученика', text: 'Очки, баланс, начислить бонус' },
+  { to: '/admin/news?new', icon: ICON.news, title: 'Написать новость', text: 'Появится в разделе новостей' },
+  { to: '/admin/notifications?new', icon: ICON.notifications, title: 'Отправить уведомление', text: 'Всем или одному ученику' },
+  { to: '/admin/analytics', icon: ICON.analytics, title: 'Посмотреть статистику', text: 'Кто занимается и какие уроки проходят' },
+]
 
-export default function Overview() {
-  const [stats, setStats] = useState<Stats | null>(null)
-  const [error, setError] = useState('')
-
-  useEffect(() => {
-    getStats()
-      .then(setStats)
-      .catch((e) => setError(e.message))
-  }, [])
-
-  const cards = [
-    { label: 'Учеников', value: stats?.students, to: '/admin/students' },
-    { label: 'Уроков', value: stats?.lessons, to: '/admin/content' },
-    { label: 'Заданий', value: stats?.tasks, to: '/admin/content' },
-    { label: 'Открытых сообщений об ошибках', value: stats?.reports, to: '/admin/reports', alert: true },
-    { label: 'Заявок на вывод ждут решения', value: stats?.withdrawals, to: '/admin/withdrawals', alert: true },
-  ]
+export default function Overview({ pending }: { pending: { reports: number; withdrawals: number } | null }) {
+  const { data: stats, error } = useLoad(getStats)
+  const waiting = pending && [
+    { to: '/admin/withdrawals', n: pending.withdrawals, text: `${plural(pending.withdrawals, 'заявка', 'заявки', 'заявок')} на вывод денег`, action: 'Решить' },
+    { to: '/admin/reports', n: pending.reports, text: `${plural(pending.reports, 'жалоба', 'жалобы', 'жалоб')} на ошибки в заданиях`, action: 'Проверить' },
+  ].filter((w) => w.n > 0)
 
   return (
     <>
-      <h1 className="adm-title">Обзор</h1>
+      <h1 className="adm-title">Что нужно сделать?</h1>
       {error && <p className="adm-error">{error}</p>}
-      <div className="adm-cards">
-        {cards.map((c) => (
-          <Link key={c.label} to={c.to} className={`adm-card ${c.alert && c.value ? 'adm-card--alert' : ''}`}>
-            <b>{c.value ?? '…'}</b>
-            <span>{c.label}</span>
+      {waiting && waiting.length > 0 && (
+        <ul className="adm-waiting">
+          {waiting.map((w) => (
+            <li key={w.to}>
+              <span>
+                Ждут вас: <b>{w.text}</b>
+              </span>
+              <Link className="adm-btn" to={w.to}>
+                {w.action}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="adm-actions-grid">
+        {ACTIONS.map((a) => (
+          <Link key={a.to} to={a.to} className="adm-action">
+            {a.icon}
+            <b>{a.title}</b>
+            <small>{a.text}</small>
           </Link>
         ))}
       </div>
-      <div className="adm-help">
-        <h2>Как добавить урок</h2>
-        <ol>
-          <li>«Уроки и задания» → предмет → глава (тарау) → «Добавить урок».</li>
-          <li>В уроке укажите ссылку на видео (YouTube или mp4) и при необходимости загрузите материалы: PDF и картинки.</li>
-          <li>Добавьте задания. Правильные ответы хранятся отдельно, ученики их не видят до проверки.</li>
-        </ol>
-        <p>Изменения сразу видны в приложении и на сайте — пересобирать ничего не нужно.</p>
-      </div>
+      {stats && (
+        <p className="adm-muted">
+          Сейчас в приложении {plural(stats.students, 'ученик', 'ученика', 'учеников')}, {lessonsText(stats.lessons)} и {tasksText(stats.tasks)}.
+        </p>
+      )}
     </>
   )
 }

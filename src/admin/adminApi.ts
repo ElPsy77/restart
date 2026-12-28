@@ -13,7 +13,7 @@ export async function isAdmin(): Promise<boolean> {
   return !error && data === true
 }
 
-// ---------- Обзор ----------
+// ---------- Главная ----------
 
 async function headCount(query: PromiseLike<{ count: number | null; error: { message: string } | null }>) {
   const { count, error } = await query
@@ -23,14 +23,22 @@ async function headCount(query: PromiseLike<{ count: number | null; error: { mes
 
 export async function getStats() {
   const head = { count: 'exact' as const, head: true }
-  const [students, lessons, tasks, reports, withdrawals] = await Promise.all([
+  const [students, lessons, tasks] = await Promise.all([
     headCount(supabase.from('profiles').select('*', head)),
     headCount(supabase.from('lessons').select('*', head)),
     headCount(supabase.from('tasks').select('*', head)),
+  ])
+  return { students, lessons, tasks }
+}
+
+/** что ждёт решения администратора: числа в меню и на главной */
+export async function getPending() {
+  const head = { count: 'exact' as const, head: true }
+  const [reports, withdrawals] = await Promise.all([
     headCount(supabase.from('task_reports').select('*', head).is('resolved_at', null)),
     headCount(supabase.from('withdraw_requests').select('*', head).eq('status', 'pending')),
   ])
-  return { students, lessons, tasks, reports, withdrawals }
+  return { reports, withdrawals }
 }
 
 // ---------- Аналитика ----------
@@ -114,36 +122,54 @@ export async function remove(table: string, id: number) {
 
 export const getSubjects = async (): Promise<Required<AdminSubject>[]> =>
   unwrap(await supabase.from('subjects').select('*').order('sort').order('id'))
+
+export interface SubjectRow {
+  subject: Required<AdminSubject>
+  chapters: number
+  lessons: number
+  /** имя преподавателя; у общих предметов пусто */
+  author: string | null
+}
+/** список для панелей: преподавателю — его предметы, администратору — все */
+export async function listSubjects(teacherId?: string): Promise<SubjectRow[]> {
+  const q = supabase.from('subjects').select('*, chapters(lessons(id))').order('sort').order('id')
+  const rows = unwrap(await (teacherId ? q.eq('teacher_id', teacherId) : q)) as (Required<AdminSubject> & { chapters: { lessons: unknown[] }[] })[]
+  const people = teacherId ? null : await getStudentsByIds(rows.flatMap((r) => r.teacher_id ?? []))
+  return rows.map(({ chapters, ...subject }) => {
+    const p = subject.teacher_id ? people?.get(subject.teacher_id) : undefined
+    return {
+      subject,
+      chapters: chapters.length,
+      lessons: chapters.reduce((n, c) => n + c.lessons.length, 0),
+      author: p ? `${p.name} ${p.surname}`.trim() : null,
+    }
+  })
+}
 export const saveSubject = (s: AdminSubject) => save('subjects', s)
 export const deleteSubject = (id: number) => remove('subjects', id)
 
 export const getSubject = async (id: number): Promise<Required<AdminSubject>> =>
   unwrap(await supabase.from('subjects').select('*').eq('id', id).single())
 
-export const getChapters = async (subjectId: number): Promise<Required<AdminChapter>[]> =>
-  unwrap(await supabase.from('chapters').select('*').eq('subject_id', subjectId).order('sort').order('number'))
 export const getChapter = async (id: number): Promise<Required<AdminChapter>> =>
   unwrap(await supabase.from('chapters').select('*').eq('id', id).single())
 export const saveChapter = (c: AdminChapter) => save('chapters', c)
 export const deleteChapter = (id: number) => remove('chapters', id)
 
-/** урок в списке: tasks — сколько в нём заданий */
-export type LessonRow = Required<AdminLesson> & { tasks: { count: number }[] }
-export const getLessons = async (chapterId: number): Promise<LessonRow[]> =>
-  unwrap(await supabase.from('lessons').select('*, tasks(count)').eq('chapter_id', chapterId).order('number'))
-
-/** уроки предмета с числом заданий: что уже готово к публикации */
-export interface OutlineLesson {
-  chapter_id: number
-  number: number
-  title: string
-  tasks: number
-}
-export async function getOutline(subjectId: number): Promise<OutlineLesson[]> {
+/** предмет одной страницей: главы, в них уроки с числом заданий */
+export type LessonRow = Pick<Required<AdminLesson>, 'id' | 'number' | 'title' | 'video_url'> & { tasks: number }
+export type ChapterRow = Required<AdminChapter> & { lessons: LessonRow[] }
+export async function getChapterTree(subjectId: number): Promise<ChapterRow[]> {
   const rows = unwrap(
-    await supabase.from('chapters').select('id, lessons(number, title, tasks(count))').eq('subject_id', subjectId),
-  ) as { id: number; lessons: { number: number; title: string; tasks: { count: number }[] }[] }[]
-  return rows.flatMap((c) => c.lessons.map((l) => ({ chapter_id: c.id, number: l.number, title: l.title, tasks: l.tasks[0]?.count ?? 0 })))
+    await supabase
+      .from('chapters')
+      .select('*, lessons(id, number, title, video_url, tasks(count))')
+      .eq('subject_id', subjectId)
+      .order('sort')
+      .order('number')
+      .order('number', { referencedTable: 'lessons' }),
+  ) as (Required<AdminChapter> & { lessons: (Omit<LessonRow, 'tasks'> & { tasks: { count: number }[] })[] })[]
+  return rows.map((c) => ({ ...c, lessons: c.lessons.map((l) => ({ ...l, tasks: l.tasks[0]?.count ?? 0 })) }))
 }
 export const getLesson = async (id: number): Promise<Required<AdminLesson>> =>
   unwrap(await supabase.from('lessons').select('*').eq('id', id).single())

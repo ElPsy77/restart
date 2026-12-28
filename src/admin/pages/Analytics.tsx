@@ -30,7 +30,7 @@ export default function Analytics() {
 
   return (
     <>
-      <h1 className="adm-title">Аналитика</h1>
+      <h1 className="adm-title">Статистика</h1>
       {error && <p className="adm-error">{error}</p>}
 
       <div className="adm-cards">
@@ -44,7 +44,7 @@ export default function Analytics() {
 
       {t && (
         <section className="adm-panel">
-          <h2 className="adm-subtitle">Воронка</h2>
+          <h2 className="adm-subtitle">Путь учеников</h2>
           <Funnel
             steps={[
               { label: 'Зарегистрировались', value: t.students },

@@ -1,6 +1,6 @@
 // Запросы панели преподавателя. Права проверяет база (supabase/migrations/0014_teachers.sql, 0015_teacher_subjects.sql):
 // преподаватель читает и меняет только свои предметы, задания и карточки, администратор — все.
-import { getStudentsByIds, remove, save, unwrap, type AdminSubject } from '../admin/adminApi'
+import { getStudentsByIds, listSubjects, remove, save, unwrap } from '../admin/adminApi'
 import type { TaskDraft, TaskRow } from '../admin/TaskEditor'
 import { supabase } from '../lib/supabase'
 
@@ -22,8 +22,6 @@ interface Item {
 }
 export type Deck = Item
 export type Assignment = Item & { due_on: string | null }
-
-export const gradeText = (grade: number | null) => (grade ? `${grade} класс` : 'Все классы')
 
 interface ListExtra {
   subject: string | null
@@ -47,32 +45,10 @@ async function list<T extends Item>(table: 'assignments' | 'card_decks', counts:
 
 // ---------- Предметы ----------
 
-export interface SubjectRow {
-  subject: Required<AdminSubject>
-  chapters: number
-  lessons: number
-  /** имя автора — только в списке администратора */
-  author: string | null
-}
+/** администратору — предметы всех преподавателей; общие предметы остаются в админке */
+export const teacherSubjects = async (me: Me) => (await listSubjects(me.admin ? undefined : me.id)).filter((i) => i.subject.teacher_id)
 
-export async function listSubjects(me: Me): Promise<SubjectRow[]> {
-  const q = supabase.from('subjects').select('*, chapters(lessons(id))').order('id', { ascending: false })
-  const rows = unwrap(await (me.admin ? q.not('teacher_id', 'is', null) : q.eq('teacher_id', me.id))) as unknown as (Required<AdminSubject> & {
-    chapters: { lessons: unknown[] }[]
-  })[]
-  const people = me.admin ? await getStudentsByIds(rows.map((r) => r.teacher_id!)) : null
-  return rows.map(({ chapters, ...subject }) => {
-    const p = people?.get(subject.teacher_id!)
-    return {
-      subject,
-      chapters: chapters.length,
-      lessons: chapters.reduce((n, c) => n + c.lessons.length, 0),
-      author: p ? `${p.name} ${p.surname}`.trim() : null,
-    }
-  })
-}
-
-// ---------- Задания ----------
+// ---------- Домашние задания ----------
 
 export type AssignmentRow = Assignment & ListExtra & { assignment_tasks: Count; assignment_results: Count }
 

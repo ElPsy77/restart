@@ -4,13 +4,23 @@ import { Banner } from '../../components/Banner'
 import lessonBlue from '../../assets/icons/lesson-blue.svg'
 import lessonYellow from '../../assets/icons/lesson-yellow-active.svg'
 import { CHARACTERS as CHARACTER_IMG } from '../../lib/characters'
-import { saveChapter, saveSubject, type AdminChapter, type AdminSubject } from '../adminApi'
-import { Field, Modal } from '../kit'
+import { deleteChapter, deleteSubject, saveChapter, saveSubject, type AdminChapter, type AdminSubject } from '../adminApi'
+import { Field, Modal, More } from '../kit'
 import { useAsync } from '../utils'
 import { useScope } from './scope'
-import { CHARACTERS, COLORS, ICONS } from './labels'
+import { CASCADE, CHARACTERS, COLORS, ICONS } from './labels'
 
-export function SubjectForm({ value, onClose, onSaved }: { value: AdminSubject; onClose: () => void; onSaved: (id: number) => void }) {
+export function SubjectForm({
+  value,
+  onClose,
+  onSaved,
+  onDeleted,
+}: {
+  value: AdminSubject
+  onClose: () => void
+  onSaved: (id: number) => void
+  onDeleted?: () => void
+}) {
   const [s, setS] = useState(value)
   const { busy, error, run } = useAsync()
   const { teacherId } = useScope()
@@ -19,47 +29,61 @@ export function SubjectForm({ value, onClose, onSaved }: { value: AdminSubject; 
     <Modal
       title={value.id ? 'Предмет' : 'Новый предмет'}
       onClose={onClose}
+      onDelete={
+        value.id
+          ? () =>
+              window.confirm(`Удалить предмет «${value.title}»? ${CASCADE}`) &&
+              run(async () => {
+                await deleteSubject(value.id!)
+                return true
+              }).then((done) => done && onDeleted?.())
+          : undefined
+      }
       footer={
-        <button
-          className="adm-btn"
-          disabled={!ok || busy}
-          onClick={() => run(() => saveSubject({ ...s, title: s.title.trim() })).then((r) => r && onSaved(r.id))}
-        >
-          {value.id ? 'Сохранить' : 'Создать и добавить главы'}
-        </button>
+        <>
+          {error && <span className="adm-error">{error}</span>}
+          <button
+            className="adm-btn"
+            disabled={!ok || busy}
+            onClick={() => run(() => saveSubject({ ...s, title: s.title.trim() })).then((r) => r && onSaved(r.id))}
+          >
+            {value.id ? 'Сохранить' : 'Создать предмет'}
+          </button>
+        </>
       }
     >
-      <Field label="Название (как увидят ученики)">
-        <input value={s.title} maxLength={60} onChange={(e) => setS({ ...s, title: e.target.value })} placeholder="Қазақстан тарихы" />
+      <Field label="Название предмета" hint="Так его увидят ученики">
+        <input value={s.title} maxLength={60} onChange={(e) => setS({ ...s, title: e.target.value })} placeholder="Қазақстан тарихы" autoFocus />
       </Field>
-      {/* код, порядок и Premium — дело администратора; у преподавателя их задаёт база */}
+      {/* значок, порядок и Premium — дело администратора; у преподавателя их задаёт база */}
       {!teacherId && (
         <>
-          <Field label="Код" hint="Латиницей, без пробелов: math, english-7">
-            <input value={s.slug} onChange={(e) => setS({ ...s, slug: e.target.value.toLowerCase() })} placeholder="math" />
-          </Field>
-          <div className="adm-grid2">
-            <Field label="Значок">
-              <select value={s.icon} onChange={(e) => setS({ ...s, icon: e.target.value })}>
-                {Object.entries(ICONS).map(([k, v]) => (
-                  <option key={k} value={k}>
-                    {v}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field label="Порядок в списке">
-              <input type="number" value={s.sort} onChange={(e) => setS({ ...s, sort: Number(e.target.value) })} />
-            </Field>
-          </div>
           <label className="adm-radio adm-check">
             <input type="checkbox" checked={!!s.premium} onChange={(e) => setS({ ...s, premium: e.target.checked })} />
             Только с Premium
           </label>
-          <p className="adm-field__hint">Без Premium ученик видит предмет с замком и предложение купить Premium.</p>
+          <p className="adm-field__hint adm-check__hint">Без Premium ученик видит предмет с замком и предложение купить Premium.</p>
+          <More>
+            <div className="adm-grid2">
+              <Field label="Значок">
+                <select value={s.icon} onChange={(e) => setS({ ...s, icon: e.target.value })}>
+                  {Object.entries(ICONS).map(([k, v]) => (
+                    <option key={k} value={k}>
+                      {v}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Место в списке">
+                <input type="number" value={s.sort} onChange={(e) => setS({ ...s, sort: Number(e.target.value) })} />
+              </Field>
+            </div>
+            <Field label="Код для базы" hint="Только латинские буквы, цифры и дефис">
+              <input value={s.slug} onChange={(e) => setS({ ...s, slug: e.target.value.toLowerCase() })} />
+            </Field>
+          </More>
         </>
       )}
-      {error && <p className="adm-error">{error}</p>}
     </Modal>
   )
 }
@@ -74,6 +98,16 @@ export function ChapterForm({ value, onClose, onSaved }: { value: AdminChapter; 
       wide
       title={value.id ? 'Глава' : 'Новая глава'}
       onClose={onClose}
+      onDelete={
+        value.id
+          ? () =>
+              window.confirm(`Удалить главу «${value.title}»? ${CASCADE}`) &&
+              run(async () => {
+                await deleteChapter(value.id!)
+                return true
+              }).then((done) => done && onSaved(value.id!))
+          : undefined
+      }
       footer={
         <>
           {error && <span className="adm-error">{error}</span>}
@@ -82,7 +116,7 @@ export function ChapterForm({ value, onClose, onSaved }: { value: AdminChapter; 
             disabled={!c.title.trim() || !c.slogan.trim() || busy}
             onClick={() => run(() => saveChapter({ ...c, title: c.title.trim(), slogan: c.slogan.trim() })).then((r) => r && onSaved(r.id))}
           >
-            {value.id ? 'Сохранить' : 'Создать и добавить уроки'}
+            {value.id ? 'Сохранить' : 'Создать главу'}
           </button>
         </>
       }
@@ -97,10 +131,10 @@ export function ChapterForm({ value, onClose, onSaved }: { value: AdminChapter; 
         </Banner>
       </div>
       <div className="adm-grid2">
-        <Field label="Название главы" hint="Строка над карточкой: «Теңдеулер»">
+        <Field label="Название главы">
           <input value={c.title} maxLength={120} onChange={(e) => set({ title: e.target.value })} placeholder="Ұлы тұлғалар" />
         </Field>
-        <Field label="Слоган на карточке" hint="Лучше 3–4 коротких слова">
+        <Field label="Надпись на карточке" hint="Лучше 3–4 коротких слова">
           <input value={c.slogan} maxLength={60} onChange={(e) => set({ slogan: e.target.value })} />
         </Field>
       </div>
@@ -122,29 +156,31 @@ export function ChapterForm({ value, onClose, onSaved }: { value: AdminChapter; 
           </button>
         ))}
       </div>
-      <div className={teacherId ? 'adm-grid3 adm-grid3--even' : 'adm-grid2'}>
-        <Field label="Для кого">
-          <select value={c.grade ?? ''} onChange={(e) => set({ grade: e.target.value ? Number(e.target.value) : null })}>
-            <option value="">Все классы</option>
-            {Array.from({ length: 11 }, (_, i) => i + 1).map((g) => (
-              <option key={g} value={g}>
-                {g} класс
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field label="Тарау №">
-          <input type="number" min={1} value={c.number} onChange={(e) => set({ number: Number(e.target.value) })} />
-        </Field>
-        <Field label="Тақырып №">
-          <input type="number" min={1} value={c.topic_number} onChange={(e) => set({ topic_number: Number(e.target.value) })} />
-        </Field>
-        {!teacherId && (
-          <Field label="Порядок">
-            <input type="number" value={c.sort} onChange={(e) => set({ sort: Number(e.target.value) })} />
+      <Field label="Для кого">
+        <select value={c.grade ?? ''} onChange={(e) => set({ grade: e.target.value ? Number(e.target.value) : null })}>
+          <option value="">Все классы</option>
+          {Array.from({ length: 11 }, (_, i) => i + 1).map((g) => (
+            <option key={g} value={g}>
+              {g} класс
+            </option>
+          ))}
+        </select>
+      </Field>
+      <More>
+        <div className="adm-grid3 adm-grid3--even">
+          <Field label="Номер главы">
+            <input type="number" min={1} value={c.number} onChange={(e) => set({ number: Number(e.target.value) })} />
           </Field>
-        )}
-      </div>
+          <Field label="Номер темы">
+            <input type="number" min={1} value={c.topic_number} onChange={(e) => set({ topic_number: Number(e.target.value) })} />
+          </Field>
+          {!teacherId && (
+            <Field label="Место по порядку">
+              <input type="number" value={c.sort} onChange={(e) => set({ sort: Number(e.target.value) })} />
+            </Field>
+          )}
+        </div>
+      </More>
     </Modal>
   )
 }

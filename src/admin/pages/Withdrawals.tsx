@@ -24,7 +24,7 @@ export default function Withdrawals() {
   return (
     <>
       <div className="adm-row">
-        <h1 className="adm-title">Заявки на вывод</h1>
+        <h1 className="adm-title">Вывод денег</h1>
         <div className="adm-seg">
           <button className={onlyPending ? 'on' : ''} onClick={() => setOnlyPending(true)}>
             Ждут решения
@@ -34,8 +34,8 @@ export default function Withdrawals() {
           </button>
         </div>
       </div>
-      <p className="adm-muted">
-        «Одобрить» списывает сумму с баланса ученика и записывает операцию в его историю. Сами деньги переводятся вне приложения.
+      <p className="adm-lead">
+        Сначала переведите деньги ученику сами, приложение их не отправляет. Потом нажмите «Одобрить», и сумма спишется с его баланса.
       </p>
       {act.error && <p className="adm-error">{act.error}</p>}
       <table className="adm-table">

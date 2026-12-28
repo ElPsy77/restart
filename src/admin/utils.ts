@@ -1,12 +1,41 @@
 // Хелперы админки и панели преподавателя: состояние запроса, загрузка данных, форматирование.
 import { useCallback, useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import type { TaskType } from '../lib/types'
 
 export const TYPE_LABEL: Record<TaskType, string> = {
   choice: 'Вопрос с вариантами',
   match: 'Соответствие',
-  input: 'Вопрос с ответом',
+  input: 'Просто вопрос',
   letters: 'Собери слово',
+}
+
+// что делает ученик — подпись под названием типа
+export const TYPE_HINT: Record<TaskType, string> = {
+  choice: 'Ученик выбирает один ответ из списка',
+  match: 'Ученик соединяет пары слева и справа',
+  input: 'Ученик сам пишет ответ',
+  letters: 'Ученик собирает слово из букв',
+}
+
+/** «3 урока»: формы для 1, 2 и 5 */
+export function plural(n: number, one: string, few: string, many: string) {
+  const d = n % 100
+  const word = d > 10 && d < 20 ? many : n % 10 === 1 ? one : n % 10 >= 2 && n % 10 <= 4 ? few : many
+  return `${n} ${word}`
+}
+export const lessonsText = (n: number) => plural(n, 'урок', 'урока', 'уроков')
+export const tasksText = (n: number) => plural(n, 'задание', 'задания', 'заданий')
+export const gradeText = (grade: number | null) => (grade ? `${grade} класс` : 'Все классы')
+
+/** адрес с ?new сразу открывает окно создания: на него ведут кнопки с главной */
+export function useOpenNew(): boolean {
+  const [params, setParams] = useSearchParams()
+  const [asked] = useState(() => params.has('new'))
+  useEffect(() => {
+    if (params.has('new')) setParams({}, { replace: true })
+  }, [params, setParams])
+  return asked
 }
 
 export function useAsync() {

@@ -1,37 +1,109 @@
 /* Панель преподавателя: дополнения к admin.css */
-.tch-links {
+
+/* ---------- Главная: три дела ---------- */
+.tch-start {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-top: 22px;
+}
+.tch-start__item {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--white);
 }
-.tch-links a {
-  color: inherit;
+.tch-start__item h2 {
+  margin: 4px 0 0;
+  font-size: 19px;
+}
+.tch-start__item p {
+  margin: 0;
+  color: var(--grey-label);
+  line-height: 1.45;
+}
+.tch-start__item .adm-btn {
+  margin-top: auto;
+}
+.tch-start__item .adm-link {
   text-decoration: none;
 }
-.tch-head {
-  flex-wrap: wrap;
-}
-.tch-head .adm-chip {
-  vertical-align: 4px;
-}
-.tch-buttons {
+/* рисунок показывает, что получит ученик */
+.tch-pic {
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 132px;
+  border-radius: 12px;
+  background: var(--blue-10);
+  overflow: hidden;
 }
-.adm-main > .tch-section {
-  margin: 28px 0 12px;
+.tch-pic svg {
+  width: 148px;
+  height: 102px;
 }
+.tch-pic--banner {
+  justify-content: flex-start;
+  gap: 8px;
+  padding-left: 16px;
+  background: var(--yellow);
+}
+.tch-pic--banner img {
+  position: absolute;
+  top: 10px;
+  right: 14px;
+  height: 200px;
+}
+.tch-pic--banner i {
+  width: 34px;
+  height: 34px;
+  margin-top: 64px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.5);
+}
+.tch-pic--banner i:first-of-type {
+  background: var(--white);
+}
+.tch-pic--cards {
+  background: #f3e4fb;
+}
+.tch-pic--cards b {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 108px;
+  height: 76px;
+  border-radius: 12px;
+  background: var(--white);
+  color: #26303f;
+  font-size: 18px;
+  transform: translate(46px, 14px) rotate(7deg);
+}
+.tch-pic--cards b:last-child {
+  background: var(--purple);
+  color: var(--white);
+  transform: translate(-46px, -10px) rotate(-6deg);
+}
+
+/* ---------- Набор карточек ---------- */
 .tch-cards {
   display: grid;
   gap: 10px;
-  margin-bottom: 10px;
 }
 .tch-card {
   display: grid;
   grid-template-columns: 26px 1fr 1fr 32px;
   align-items: center;
   gap: 10px;
+}
+.tch-card--head {
+  margin-bottom: 8px;
 }
 .tch-card__n {
   color: var(--grey-label);
@@ -44,16 +116,19 @@
   border-radius: 8px;
   background: var(--input-bg);
   font: inherit;
-  color: var(--text);
+  color: inherit;
   resize: vertical;
 }
+
 @media (max-width: 860px) {
-  .tch-links {
-    flex-direction: row;
-    gap: 16px;
+  .tch-start {
+    grid-template-columns: 1fr;
   }
   .tch-card {
     grid-template-columns: 22px 1fr 32px;
+  }
+  .tch-card--head {
+    display: none;
   }
   .tch-card textarea:last-of-type {
     grid-column: 2;
