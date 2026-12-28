@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Oyu } from '../components/ui'
 import { IconCheck, IconClose } from '../components/icons'
 import docIcon from '../assets/icons/file-doc.svg'
 import imageIcon from '../assets/icons/file-image.svg'
 import { getLesson, getLessonProgress, markVideoWatched, type LessonWithChapter } from '../lib/api'
 import type { Material } from '../lib/types'
+import { youtubeEmbed } from '../lib/video'
 
 // подпись на плитке материала: расширение файла из ссылки (PDF, JPG, PNG, SVG...)
 function ext(m: Material) {
@@ -13,15 +14,13 @@ function ext(m: Material) {
   return /^[a-z0-9]{2,4}$/i.test(e) ? e.toUpperCase() : m.type === 'pdf' ? 'PDF' : 'IMG'
 }
 
-function youtubeId(url: string) {
-  const m = url.match(/(?:youtu\.be\/|v=|embed\/)([\w-]{11})/)
-  return m?.[1]
-}
-
 export default function Video() {
   const { id } = useParams()
   const lessonId = Number(id)
   const navigate = useNavigate()
+  // преподаватель смотрит свой урок: просмотр не отмечаем, выход — обратно в панель
+  const preview = useSearchParams()[0].has('preview')
+  const home = preview ? `/teacher/subjects/l/${lessonId}` : '/'
   const [lesson, setLesson] = useState<LessonWithChapter | null>(null)
   const [watched, setWatched] = useState(false)
   const [viewer, setViewer] = useState<Material | null>(null)
@@ -35,6 +34,7 @@ export default function Video() {
   }, [lessonId])
 
   async function done() {
+    if (preview) return navigate(`/lesson/${lessonId}?preview`, { replace: true })
     setBusy(true)
     try {
       await markVideoWatched(lessonId)
@@ -44,14 +44,14 @@ export default function Video() {
     }
   }
 
-  const yt = lesson?.video_url ? youtubeId(lesson.video_url) : undefined
+  const yt = lesson?.video_url ? youtubeEmbed(lesson.video_url) : undefined
   const materials = lesson?.materials ?? []
   const heading = lesson?.chapters ? `Тарау ${lesson.chapters.number}, Тақырып ${lesson.chapters.topic_number}` : '...'
 
   return (
     <div className="screen">
       <div className="task-head">
-        <button className="task-head__close" onClick={() => navigate('/')} aria-label="Жабу">
+        <button className="task-head__close" onClick={() => navigate(home)} aria-label="Жабу">
           <IconClose size={28} />
         </button>
         <span className="task-head__title">Видеосабақ</span>
@@ -72,7 +72,7 @@ export default function Video() {
       {yt ? (
         <div className="video">
           <iframe
-            src={`https://www.youtube-nocookie.com/embed/${yt}`}
+            src={yt}
             title="Видеосабақ"
             allow="accelerometer; autoplay; encrypted-media; picture-in-picture"
             allowFullScreen
@@ -115,7 +115,7 @@ export default function Video() {
           <Oyu variant="faint" />
           <span>Тестке өту</span>
         </button>
-        <button className="sheet__link" onClick={() => navigate('/')}>
+        <button className="sheet__link" onClick={() => navigate(home)}>
           Артқа қайту
         </button>
       </div>

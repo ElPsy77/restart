@@ -1,6 +1,5 @@
 // Преподаватели: кому открыта панель /teacher. Человек сначала регистрируется в приложении сам.
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
 import { addTeacher, findStudentByPhone, getTeachers, removeTeacher } from '../adminApi'
 import { fmtDate, phone, useAsync, useLoad } from '../utils'
 
@@ -26,16 +25,17 @@ export default function Teachers() {
     <>
       <div className="adm-row">
         <h1 className="adm-title">Преподаватели</h1>
-        <Link to="/teacher" className="adm-btn adm-btn--ghost">
-          Открыть панель преподавателя
-        </Link>
       </div>
       <p className="adm-muted adm-lead">
-        Преподаватель создаёт задания и карточки для учеников и видит, кто их сдал. К урокам, балансам и заявкам на вывод у него доступа нет.
-        Он входит в приложение со своим номером и открывает панель в профиле или по адресу /teacher.
+        Преподаватель сам создаёт предметы, домашние задания и карточки. Балансы, заявки на вывод и общие предметы ему недоступны.
       </p>
+      <ol className="adm-how">
+        <li>Преподаватель регистрируется в приложении по своему номеру.</li>
+        <li>Вы вписываете этот номер сюда и нажимаете «Назначить».</li>
+        <li>У преподавателя в профиле появляется кнопка «Мұғалім панелі».</li>
+      </ol>
       <form
-        className="adm-panel adm-inline"
+        className="adm-panel adm-inline adm-inline--wrap"
         onSubmit={(e) => {
           e.preventDefault()
           add()
@@ -50,7 +50,7 @@ export default function Teachers() {
           aria-label="Телефон преподавателя"
         />
         <button className="adm-btn" disabled={digits.length < 10 || act.busy}>
-          Назначить преподавателем
+          Назначить
         </button>
       </form>
       {(error || act.error) && <p className="adm-error">{error || act.error}</p>}
@@ -86,7 +86,7 @@ export default function Teachers() {
           ))}
         </tbody>
       </table>
-      {items?.length === 0 && <p className="adm-muted">Преподавателей пока нет. Администратор может создавать задания и сам.</p>}
+      {items?.length === 0 && <p className="adm-muted">Преподавателей пока нет.</p>}
     </>
   )
 }

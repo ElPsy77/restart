@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import { deleteNews, getAllNews, saveNews } from '../adminApi'
-import { Field, Modal, UploadButton } from '../kit'
-import { fmtDate, useAsync } from '../utils'
+import { Field, Modal, More, UploadButton } from '../kit'
+import { fmtDate, useAsync, useOpenNew } from '../utils'
 import type { NewsItem } from '../../lib/types'
 
 type Draft = Omit<NewsItem, 'id'> & { id?: number }
+const blank = (): Draft => ({ category: 'ОҚИҒАЛАР', color: 'yellow', title: '', body: '', image_url: null, published_at: new Date().toISOString() })
 const CATEGORIES = ['ЖЕТІСТІКТЕР', 'ОҚИҒАЛАР', 'ХАБАРЛАНДЫРУ']
 const COLORS = { blue: 'Синий', yellow: 'Жёлтый', green: 'Зелёный', purple: 'Фиолетовый' } as const
 
@@ -16,7 +17,8 @@ const toLocal = (iso: string) => {
 
 export default function NewsAdmin() {
   const [items, setItems] = useState<NewsItem[] | null>(null)
-  const [edit, setEdit] = useState<Draft | null>(null)
+  const openNew = useOpenNew()
+  const [edit, setEdit] = useState<Draft | null>(() => (openNew ? blank() : null))
   const [now] = useState(() => Date.now()) // для пометки «запланирована»
   const act = useAsync()
 
@@ -32,11 +34,8 @@ export default function NewsAdmin() {
     <>
       <div className="adm-row">
         <h1 className="adm-title">Новости</h1>
-        <button
-          className="adm-btn"
-          onClick={() => setEdit({ category: 'ОҚИҒАЛАР', color: 'yellow', title: '', body: '', image_url: null, published_at: new Date().toISOString() })}
-        >
-          + Добавить новость
+        <button className="adm-btn" onClick={() => setEdit(blank())}>
+          + Написать новость
         </button>
       </div>
       {act.error && <p className="adm-error">{act.error}</p>}
@@ -97,33 +96,11 @@ function NewsForm({ value, onClose, onSaved }: { value: Draft; onClose: () => vo
         <>
           {error && <span className="adm-error">{error}</span>}
           <button className="adm-btn" disabled={!n.title.trim() || busy} onClick={() => run(() => saveNews(n)).then((r) => r && onSaved())}>
-            Сохранить
+            {value.id ? 'Сохранить' : 'Опубликовать'}
           </button>
         </>
       }
     >
-      <div className="adm-grid3">
-        <Field label="Категория">
-          <input list="news-categories" value={n.category} onChange={(e) => set({ category: e.target.value.toUpperCase() })} />
-          <datalist id="news-categories">
-            {CATEGORIES.map((c) => (
-              <option key={c} value={c} />
-            ))}
-          </datalist>
-        </Field>
-        <Field label="Цвет">
-          <select value={n.color} onChange={(e) => set({ color: e.target.value as Draft['color'] })}>
-            {Object.entries(COLORS).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field label="Дата публикации" hint="В будущем — новость появится в этот момент">
-          <input type="datetime-local" value={toLocal(n.published_at)} onChange={(e) => e.target.value && set({ published_at: new Date(e.target.value).toISOString() })} />
-        </Field>
-      </div>
       <Field label="Заголовок">
         <input value={n.title} onChange={(e) => set({ title: e.target.value })} />
       </Field>
@@ -137,6 +114,30 @@ function NewsForm({ value, onClose, onSaved }: { value: Draft; onClose: () => vo
         </div>
       </Field>
       {n.image_url && <img className="adm-preview" src={n.image_url} alt="" />}
+      <More>
+        <div className="adm-grid3">
+          <Field label="Категория">
+            <input list="news-categories" value={n.category} onChange={(e) => set({ category: e.target.value.toUpperCase() })} />
+            <datalist id="news-categories">
+              {CATEGORIES.map((c) => (
+                <option key={c} value={c} />
+              ))}
+            </datalist>
+          </Field>
+          <Field label="Цвет">
+            <select value={n.color} onChange={(e) => set({ color: e.target.value as Draft['color'] })}>
+              {Object.entries(COLORS).map(([k, v]) => (
+                <option key={k} value={k}>
+                  {v}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Дата публикации" hint="В будущем — новость появится в этот момент">
+            <input type="datetime-local" value={toLocal(n.published_at)} onChange={(e) => e.target.value && set({ published_at: new Date(e.target.value).toISOString() })} />
+          </Field>
+        </div>
+      </More>
     </Modal>
   )
 }

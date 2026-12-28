@@ -32,9 +32,9 @@ export default function Students() {
           <tr>
             <th>Ученик</th>
             <th>Класс</th>
-            <th>Ұпай</th>
-            <th>Стрик</th>
-            <th>Тиын</th>
+            <th>Очки</th>
+            <th>Дней подряд</th>
+            <th>Монеты (тиын)</th>
             <th>Баланс</th>
             <th>Регистрация</th>
             <th />

@@ -23,17 +23,17 @@ export default function Reports() {
   return (
     <>
       <div className="adm-row">
-        <h1 className="adm-title">Ошибки в заданиях</h1>
+        <h1 className="adm-title">Жалобы на задания</h1>
         <div className="adm-seg">
           <button className={onlyOpen ? 'on' : ''} onClick={() => setOnlyOpen(true)}>
-            Открытые
+            Новые
           </button>
           <button className={onlyOpen ? '' : 'on'} onClick={() => setOnlyOpen(false)}>
             Все
           </button>
         </div>
       </div>
-      <p className="adm-muted">Сообщения, которые ученики отправили кнопкой «Қате таптыңыз ба?».</p>
+      <p className="adm-lead">Ученики пишут сюда, если нашли ошибку в задании. Откройте задание, исправьте его и нажмите «Исправлено».</p>
       {act.error && <p className="adm-error">{act.error}</p>}
       <table className="adm-table">
         <thead>
@@ -65,7 +65,7 @@ export default function Reports() {
                 <td className="adm-muted">{p ? `${p.name} ${p.surname}, ${phone(p.phone)}` : '—'}</td>
                 <td className="adm-actions">
                   <button className="adm-link" onClick={() => act.run(() => setReportResolved(r.id, !r.resolved_at)).then(load)}>
-                    {r.resolved_at ? 'Открыть снова' : 'Исправлено'}
+                    {r.resolved_at ? 'Вернуть в новые' : 'Исправлено'}
                   </button>
                   <button
                     className="adm-link adm-link--danger"
@@ -79,7 +79,7 @@ export default function Reports() {
           })}
         </tbody>
       </table>
-      {items?.length === 0 && <p className="adm-muted">{onlyOpen ? 'Открытых сообщений нет 🎉' : 'Сообщений пока нет.'}</p>}
+      {items?.length === 0 && <p className="adm-muted">{onlyOpen ? 'Новых жалоб нет.' : 'Жалоб пока нет.'}</p>}
     </>
   )
 }

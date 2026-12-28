@@ -130,12 +130,11 @@ export async function updateProfile(userId: string, patch: Partial<Pick<Profile,
 // Только предметы, в которых для этого класса есть хотя бы один урок:
 // пустые предметы (например, только что созданные в админке) ученикам не показываем.
 export async function getSubjects(grade: number): Promise<Subject[]> {
-  type Row = Subject & { chapters: { grade: number | null; lessons: { id: number }[] }[] }
-  const rows = unwrap(
-    await supabase.from('subjects').select('id, slug, title, icon, premium, chapters(grade, lessons(id))').order('sort'),
-  ) as Row[]
+  type Row = Subject & { published?: boolean; chapters: { grade: number | null; lessons: { id: number }[] }[] }
+  const rows = unwrap(await supabase.from('subjects').select('*, chapters(grade, lessons(id))').order('sort').order('id')) as Row[]
   return rows
-    .filter((s) => s.chapters.some((c) => (c.grade == null || c.grade === grade) && c.lessons.length > 0))
+    // черновик преподавателя база отдаёт только автору и администратору; в приложении не показываем и им
+    .filter((s) => s.published !== false && s.chapters.some((c) => (c.grade == null || c.grade === grade) && c.lessons.length > 0))
     .map(({ id, slug, title, icon, premium }) => ({ id, slug, title, icon, premium }))
 }
 

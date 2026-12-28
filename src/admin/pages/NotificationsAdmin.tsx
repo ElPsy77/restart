@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import { deleteNotification, findStudentByPhone, getAllNotifications, getStudentsByIds, saveNotification, type AdminNotification, type Student } from '../adminApi'
 import { Field, Modal } from '../kit'
-import { fmtDate, phone, useAsync } from '../utils'
+import { fmtDate, phone, useAsync, useOpenNew } from '../utils'
 
 export default function NotificationsAdmin() {
   const [items, setItems] = useState<AdminNotification[] | null>(null)
   const [people, setPeople] = useState<Map<string, Student>>(new Map())
-  const [creating, setCreating] = useState(false)
+  const openNew = useOpenNew()
+  const [creating, setCreating] = useState(openNew)
   const act = useAsync()
 
   const load = useCallback(() => {
@@ -28,7 +29,7 @@ export default function NotificationsAdmin() {
           + Отправить уведомление
         </button>
       </div>
-      <p className="adm-muted">Ученики видят уведомления в приложении (колокольчик на главной). Push-уведомлений на телефон пока нет.</p>
+      <p className="adm-lead">Ученик увидит уведомление под колокольчиком на главной. На телефон оно не приходит.</p>
       {act.error && <p className="adm-error">{act.error}</p>}
       <table className="adm-table">
         <thead>

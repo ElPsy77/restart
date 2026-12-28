@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { BottomSheet, ConfirmSheet, Oyu } from '../components/ui'
 import AudioPlayer from '../components/AudioPlayer'
 import ReportSheet from '../components/ReportSheet'
@@ -44,10 +44,12 @@ function formatAnswer(answer: unknown): string {
 }
 
 // lesson — урок; weekly — недельный тест: задания из пройденных уроков, результат один раз в неделю;
-// assignment — задание преподавателя: сдаётся один раз, начатое продолжается с того же вопроса
+// assignment — задание преподавателя: сдаётся один раз, начатое продолжается с того же вопроса.
+// /lesson/:id?preview — преподаватель смотрит свой урок глазами ученика: итог, очки и стрик не сохраняются
 export default function Lesson({ mode = 'lesson' }: { mode?: 'lesson' | 'weekly' | 'assignment' }) {
   const weekly = mode === 'weekly'
   const assignment = mode === 'assignment'
+  const preview = useSearchParams()[0].has('preview') && mode === 'lesson'
   const { id } = useParams()
   const lessonId = Number(id) // в режиме assignment — id задания
   const navigate = useNavigate()
@@ -71,7 +73,7 @@ export default function Lesson({ mode = 'lesson' }: { mode?: 'lesson' | 'weekly'
   // новый персонаж для каждого задания
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const mascot = useMemo(() => randomMascot(), [index])
-  const home = weekly ? '/repeat' : assignment ? '/tasks' : '/'
+  const home = weekly ? '/repeat' : assignment ? '/tasks' : preview ? `/teacher/subjects/l/${lessonId}` : '/'
   const premium = isPremium(profile)
   const userId = profile?.id
 
@@ -186,6 +188,7 @@ export default function Lesson({ mode = 'lesson' }: { mode?: 'lesson' | 'weekly'
       setResult(null)
       return
     }
+    if (preview) return navigate(home)
     setBusy(true)
     try {
       const streakBefore = profile?.streak ?? 0
@@ -209,7 +212,7 @@ export default function Lesson({ mode = 'lesson' }: { mode?: 'lesson' | 'weekly'
 
   // выход: если что-то уже сделано — спрашиваем, ведь прогресс урока пропадёт
   function exit() {
-    if (index > 0 || result) setConfirmExit(true)
+    if (!preview && (index > 0 || result)) setConfirmExit(true)
     else navigate(home)
   }
 
@@ -227,9 +230,9 @@ export default function Lesson({ mode = 'lesson' }: { mode?: 'lesson' | 'weekly'
         <span className="task-head__x">x{profile?.multiplier ?? 1}</span>
       </div>
 
-      {mode !== 'lesson' && (
+      {(mode !== 'lesson' || preview) && (
         <p className="task-kicker">
-          {weekly ? 'Апталық тест' : 'Мұғалімнен'} · {index + 1}/{tasks.length}
+          {weekly ? 'Апталық тест' : preview ? 'Алдын ала қарау' : 'Мұғалімнен'} · {index + 1}/{tasks.length}
         </p>
       )}
       <h1 className="task-prompt">{task.prompt}</h1>
@@ -272,7 +275,7 @@ export default function Lesson({ mode = 'lesson' }: { mode?: 'lesson' | 'weekly'
         </button>
         <div className="task-extra">
           {task.lesson_id !== null && withIntro.has(task.lesson_id) && (
-            <button onClick={() => navigate(`/lesson/${task.lesson_id}/video`)}>
+            <button onClick={() => navigate(`/lesson/${task.lesson_id}/video${preview ? '?preview' : ''}`)}>
               Видео
               <span className="task-extra__play">
                 <IconPlay size={14} />
@@ -295,7 +298,7 @@ export default function Lesson({ mode = 'lesson' }: { mode?: 'lesson' | 'weekly'
           onAction={next}
           footer={
             // сообщения об ошибках привязаны к заданиям уроков
-            !assignment && (
+            !assignment && !preview && (
               <button className="sheet__report" onClick={() => setReport(true)}>
                 Қате таптыңыз ба?
               </button>

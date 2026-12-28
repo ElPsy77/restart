@@ -1,11 +1,14 @@
-/* Админка /admin — отдельно от приложения для учеников, на всю ширину окна */
+/* Панели /admin и /teacher — отдельно от приложения для учеников, на всю ширину окна.
+   На каждом экране одна синяя кнопка: следующий шаг. Остальные действия белые или текстом. */
 .adm {
+  --grey-label: #667085; /* светло-серый из приложения на белом почти не читается */
+  --line: #e0e6ef;
   height: 100%;
   display: grid;
-  grid-template-columns: 240px 1fr;
+  grid-template-columns: 260px 1fr;
   background: #f4f7fb;
-  color: var(--text);
-  font-size: 14px;
+  color: #26303f;
+  font-size: 15px;
 }
 
 .adm-center {
@@ -46,47 +49,103 @@
   font-size: 12px;
   font-weight: 500;
 }
-.adm-nav {
+.adm-brand .adm-menu-btn {
+  display: none;
+  margin-left: auto;
+}
+.adm-nav,
+.adm-nav__group {
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
+.adm-nav {
+  gap: 18px;
+}
+.adm-nav__title {
+  margin: 0 0 4px;
+  padding: 0 12px;
+  color: var(--grey-label);
+  font-size: 13px;
+}
+.adm-icon {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
 .adm-nav a {
-  padding: 9px 12px;
-  border-radius: 8px;
-  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  color: inherit;
   text-decoration: none;
-  font-weight: 500;
+  font-weight: 600;
 }
 .adm-nav a:hover {
   background: var(--blue-10);
 }
 .adm-nav a.on {
-  background: var(--blue);
+  background: var(--blue-light);
+  color: var(--blue-dark);
+}
+.adm-badge {
+  min-width: 22px;
+  margin-left: auto;
+  padding: 1px 7px;
+  border-radius: 11px;
+  background: var(--orange);
   color: var(--white);
+  font-size: 13px;
+  text-align: center;
 }
 .adm-side__back {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
   margin-top: auto;
   padding: 8px 12px;
+}
+.adm-side__back a {
   color: var(--grey-label);
   text-decoration: none;
+}
+.adm-side__back a:hover {
+  color: var(--blue);
+}
+.adm :focus-visible {
+  outline: 3px solid var(--blue-40);
+  outline-offset: 2px;
 }
 
 /* ---------- Содержимое ---------- */
 .adm-main {
   min-width: 0;
-  padding: 24px 32px 64px;
+  padding: 28px 32px 80px;
   overflow-y: auto;
+}
+.adm-page {
+  max-width: 1000px;
 }
 .adm-title {
   margin: 0;
-  font-size: 24px;
-  font-weight: 700;
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.adm-title .adm-chip {
+  vertical-align: 5px;
 }
 .adm-subtitle {
   margin: 0;
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 700;
+}
+.adm-main .adm-section {
+  margin: 36px 0 12px;
 }
 .adm-row {
   display: flex;
@@ -99,12 +158,11 @@
   justify-content: flex-end;
   margin: 16px 0 0;
 }
-.adm-crumbs {
-  color: var(--grey-label);
-  font-size: 13px;
-}
-.adm-crumbs a {
+.adm-back {
+  display: inline-block;
+  padding: 6px 0;
   color: var(--blue);
+  font-weight: 600;
   text-decoration: none;
 }
 .adm-muted {
@@ -112,12 +170,13 @@
   font-size: 13px;
 }
 .adm-lead {
-  max-width: 720px;
-  margin: 0 0 16px;
+  max-width: 640px;
+  margin: -6px 0 18px;
+  color: var(--grey-label);
   line-height: 1.5;
 }
 .adm-warn {
-  color: #e08600;
+  color: #b45309;
   font-weight: 600;
 }
 .adm-error {
@@ -142,13 +201,17 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 9px 16px;
-  border-radius: 8px;
+  min-height: 42px;
+  padding: 9px 18px;
+  border-radius: 10px;
   background: var(--blue);
   color: var(--white);
   font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
+}
+.adm-btn:hover:not(:disabled) {
+  background: #0071de;
 }
 .adm-btn:disabled {
   background: var(--blue-40);
@@ -158,6 +221,9 @@
   background: var(--white);
   color: var(--blue);
   border: 1px solid var(--blue);
+}
+.adm-btn--ghost:hover:not(:disabled) {
+  background: var(--blue-10);
 }
 .adm-btn--ghost:disabled {
   background: var(--white);
@@ -169,6 +235,30 @@
   font-weight: 600;
 }
 .adm-link--danger {
+  color: var(--red);
+}
+/* небольшая белая кнопка: второстепенное действие в строке */
+.adm-small,
+.adm-actions .adm-link {
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--white);
+  color: var(--blue-dark);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.adm-small:hover,
+.adm-actions .adm-link:hover {
+  border-color: var(--blue);
+}
+.adm-actions .adm-link--danger {
+  border-color: transparent;
+  color: var(--grey-label);
+}
+.adm-actions .adm-link--danger:hover {
+  border-color: var(--red);
   color: var(--red);
 }
 .adm-icon-btn {
@@ -227,20 +317,11 @@
 .adm-card--alert b {
   color: #e08600;
 }
-.adm-help {
-  max-width: 720px;
-  padding: 18px 22px;
-  border-radius: 14px;
-  background: var(--white);
-  border: 1px solid #e4e9f0;
-  line-height: 1.6;
-}
-.adm-help h2 {
-  margin: 0 0 6px;
-  font-size: 16px;
-}
-
 /* ---------- Таблицы ---------- */
+/* пустая таблица — это только шапка, под ней и так написано, что записей нет */
+.adm-table:not(:has(tbody tr)) {
+  display: none;
+}
 .adm-table {
   width: 100%;
   border-collapse: separate;
@@ -254,11 +335,9 @@
   padding: 10px 14px;
   background: #f8fafd;
   color: var(--grey-label);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   text-align: left;
-  text-transform: uppercase;
-  letter-spacing: 0.3px;
 }
 .adm-table td {
   padding: 12px 14px;
@@ -278,7 +357,7 @@
   white-space: nowrap;
 }
 .adm-actions button + button {
-  margin-left: 14px;
+  margin-left: 6px;
 }
 .adm-chip {
   display: inline-block;
@@ -343,18 +422,16 @@
   margin-bottom: 14px;
 }
 .adm-field__label {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
 }
 .adm-field__hint {
   color: var(--grey-label);
-  font-size: 12px;
+  font-size: 13px;
 }
 .adm-field input:not([type='radio']):not([type='checkbox']),
 .adm-field select,
 .adm-field textarea,
-.adm-material input,
-.adm-material select,
 .adm-option input:not([type='radio']),
 .adm-pair input {
   width: 100%;
@@ -400,13 +477,6 @@
   margin: 8px 0 10px;
   font-weight: 700;
 }
-.adm-material {
-  display: grid;
-  grid-template-columns: 120px 1fr 2fr 100px auto;
-  gap: 8px;
-  align-items: center;
-  margin-bottom: 8px;
-}
 .adm-upload {
   display: inline-flex;
   align-items: center;
@@ -414,12 +484,12 @@
 }
 .adm-block {
   margin: 4px 0 16px;
-  padding: 14px 16px 6px;
-  border: 1px solid #e4e9f0;
-  border-radius: 12px;
+  padding: 0;
+  border: none;
 }
 .adm-block legend {
-  padding: 0 6px;
+  margin-bottom: 8px;
+  padding: 0;
   font-weight: 700;
 }
 .adm-option,
@@ -441,13 +511,11 @@
   display: block;
   max-width: 260px;
   max-height: 160px;
-  margin: -6px 0 14px;
   border-radius: 8px;
   border: 1px solid #e4e9f0;
 }
 .adm-audio {
   display: block;
-  margin: -6px 0 14px;
 }
 
 /* ---------- Окно ---------- */
@@ -494,6 +562,452 @@
   border-top: 1px solid #eef2f7;
 }
 
+/* ---------- Предметы, главы, уроки ---------- */
+/* карточка главы в таблице */
+.adm-thumb {
+  display: inline-flex;
+  width: 56px;
+  height: 48px;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.adm-thumb img {
+  width: 100%;
+  height: 160%;
+  object-fit: cover;
+  object-position: top;
+}
+.adm-banner {
+  margin-bottom: 16px;
+}
+/* выбор картинкой или цветом: персонаж и цвет карточки */
+.adm-pick {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.adm-pick button,
+.adm-types button {
+  border: 1px solid var(--input-border);
+  border-radius: 10px;
+  background: var(--white);
+  font-weight: 600;
+}
+.adm-pick button.on,
+.adm-types button.on {
+  border-color: var(--blue);
+  background: var(--blue-10);
+  color: var(--blue-dark);
+  box-shadow: inset 0 0 0 1px var(--blue);
+}
+.adm-pick button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.adm-pick img {
+  width: 40px;
+  height: 48px;
+  flex: none;
+  object-fit: cover;
+  object-position: top;
+}
+.adm-pick i {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 50%;
+}
+.adm-video {
+  display: block;
+  width: min(480px, 100%);
+  aspect-ratio: 16 / 9;
+  margin: 0 0 16px;
+  border: none;
+  border-radius: 10px;
+  background: #10182b;
+}
+/* ---------- Что дальше: шаги и одна кнопка ---------- */
+.adm-next {
+  margin-bottom: 24px;
+  padding: 18px 20px;
+  border: 2px solid var(--blue);
+  border-radius: 16px;
+  background: var(--white);
+}
+.adm-next--quiet {
+  padding: 14px 20px;
+  border: 1px solid var(--line);
+}
+.adm-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+  color: var(--grey-label);
+}
+.adm-steps li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.adm-steps i {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #e8edf4;
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 700;
+}
+.adm-steps .on {
+  color: var(--blue-dark);
+  font-weight: 700;
+}
+.adm-steps .on i {
+  background: var(--blue);
+  color: var(--white);
+}
+.adm-steps .done i {
+  background: #d8f6e1;
+  color: #15803d;
+}
+.adm-next__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+.adm-next__text p {
+  margin: 0;
+  line-height: 1.5;
+}
+.adm-next__text p + p {
+  margin-top: 6px;
+}
+
+/* ---------- Строки списков ---------- */
+.adm-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.adm-item {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--white);
+}
+.adm-item:hover {
+  border-color: var(--blue);
+}
+.adm-item__link {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  min-height: 60px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  color: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+.adm-item__main {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.adm-item__main b {
+  font-size: 16px;
+}
+.adm-item__main small {
+  display: block;
+  margin-top: 2px;
+  color: var(--grey-label);
+  font-size: 14px;
+}
+.adm-item__n {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 50%;
+  background: #e8edf4;
+  font-size: 14px;
+  font-weight: 700;
+}
+.adm-item__go {
+  color: var(--blue);
+  font-size: 26px;
+  line-height: 1;
+}
+.adm-item__act {
+  color: var(--blue);
+  font-size: 14px;
+  font-weight: 600;
+}
+.adm-facts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 2px 14px;
+  font-size: 14px;
+}
+.adm-facts__no {
+  color: var(--grey-label);
+}
+.adm-add {
+  align-self: start;
+  margin-top: 10px;
+  padding: 11px 16px;
+  border: 1.5px dashed var(--blue-40);
+  border-radius: 12px;
+  color: var(--blue);
+  font-weight: 700;
+}
+.adm-add:hover {
+  border-color: var(--blue);
+  background: var(--blue-10);
+}
+.adm-add--wide {
+  display: block;
+  width: 100%;
+  margin-top: 0;
+  padding: 16px;
+}
+
+/* ---------- Глава на странице предмета ---------- */
+.adm-chapter {
+  margin-bottom: 20px;
+  padding: 16px;
+  border-radius: 16px;
+  background: #e9eff7;
+  scroll-margin-top: 12px;
+}
+.adm-chapter__head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.adm-chapter__title {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.adm-chapter__title h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.adm-chapter__title small {
+  color: var(--grey-label);
+  font-size: 14px;
+}
+
+/* ---------- Вопросы: сначала тип, потом поля ---------- */
+.adm-questions {
+  margin-top: 32px;
+}
+.adm-questions .adm-list {
+  margin-top: 12px;
+}
+.adm-ask {
+  margin: 18px 0 10px;
+  font-weight: 600;
+}
+.adm-types {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+.adm-types button {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--white);
+  text-align: left;
+}
+.adm-types button:hover {
+  border-color: var(--blue);
+  background: var(--blue-10);
+}
+.adm-types small {
+  color: var(--grey-label);
+  font-size: 13px;
+  line-height: 1.35;
+}
+.adm-types svg {
+  width: 72px;
+  height: 50px;
+  margin-bottom: 6px;
+}
+.pic-line {
+  fill: #dbe4ef;
+}
+.pic-on {
+  fill: var(--blue);
+}
+.pic-wire {
+  fill: none;
+  stroke: #8ea3bd;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+/* ---------- Урок ---------- */
+.adm-saved {
+  color: var(--grey-label);
+}
+.adm-inline--wrap {
+  flex-wrap: wrap;
+}
+.adm-inline--wrap > input {
+  min-width: 220px;
+}
+.adm-or {
+  color: var(--grey-label);
+}
+.adm-files {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  margin: 20px 0 18px;
+}
+.adm-file {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+.adm-file a {
+  flex: none;
+  width: 72px;
+  color: var(--blue);
+}
+.adm-file input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 11px;
+  border: 1px solid var(--input-border);
+  border-radius: 8px;
+  background: var(--input-bg);
+  font: inherit;
+}
+.adm-finish {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 28px;
+}
+.adm-media {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.adm-media figure {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  margin: 0;
+}
+.adm-more {
+  margin-bottom: 14px;
+}
+.adm-more summary {
+  width: fit-content;
+  color: var(--grey-label);
+  font-weight: 600;
+  cursor: pointer;
+}
+.adm-more__body {
+  margin-top: 12px;
+}
+.adm-modal__delete {
+  margin-right: auto;
+}
+.adm-check__hint {
+  margin: 0 0 14px 24px;
+}
+
+/* ---------- Главная админки ---------- */
+.adm-waiting {
+  display: grid;
+  gap: 8px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.adm-waiting li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 14px 12px 18px;
+  border: 1px solid #ffb703;
+  border-radius: 14px;
+  background: #fff8e6;
+}
+.adm-actions-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin: 20px 0;
+}
+.adm-action {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--white);
+  color: inherit;
+  text-decoration: none;
+}
+.adm-action:hover {
+  border-color: var(--blue);
+}
+.adm-action .adm-icon {
+  width: 32px;
+  height: 32px;
+  margin-bottom: 8px;
+  color: var(--blue);
+}
+.adm-action b {
+  font-size: 17px;
+}
+.adm-action small {
+  color: var(--grey-label);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.adm-how {
+  max-width: 640px;
+  margin: 0 0 18px;
+  padding-left: 22px;
+  line-height: 1.7;
+}
+
 /* узкий экран: меню сверху */
 @media (max-width: 860px) {
   .adm {
@@ -501,28 +1015,70 @@
     grid-template-rows: auto 1fr;
   }
   .adm-side {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
+    padding: 10px 14px;
     border-right: none;
-    border-bottom: 1px solid #e4e9f0;
+    border-bottom: 1px solid var(--line);
   }
-  .adm-nav {
-    flex-direction: row;
-    flex-wrap: wrap;
+  .adm-brand .adm-menu-btn {
+    display: inline-flex;
   }
-  .adm-side__back {
-    margin-top: 0;
+  .adm-side:not(.adm-side--open) > :not(.adm-brand) {
+    display: none;
+  }
+  /* открытое меню занимает весь экран */
+  .adm-side--open {
+    grid-row: 1 / -1;
+  }
+  .adm-side--open + .adm-main {
+    display: none;
   }
   .adm-main {
-    padding: 16px;
+    padding: 16px 14px 64px;
     overflow-x: auto;
+  }
+  .adm-title {
+    font-size: 24px;
+  }
+  .adm-row {
+    flex-wrap: wrap;
+  }
+  .adm-next__row,
+  .adm-waiting li {
+    flex-direction: column;
+    align-items: stretch;
   }
   .adm-grid2,
   .adm-grid3,
   .adm-grid3--even,
-  .adm-material {
+  .adm-actions-grid {
     grid-template-columns: 1fr;
+  }
+  .adm-pick,
+  .adm-types {
+    grid-template-columns: 1fr 1fr;
+  }
+  .adm-item__link {
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    padding: 12px 14px;
+  }
+  .adm-item__main {
+    flex-basis: 70%;
+  }
+  .adm-item__go {
+    display: none;
+  }
+  .adm-facts {
+    justify-content: flex-start;
+  }
+  .adm-chapter {
+    padding: 12px;
+  }
+  .adm-chapter__head {
+    flex-wrap: wrap;
+  }
+  .adm-chapter__title {
+    flex-basis: 60%;
   }
 }
 

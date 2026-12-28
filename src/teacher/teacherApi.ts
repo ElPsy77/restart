@@ -1,6 +1,6 @@
-// Запросы панели преподавателя. Права проверяет база (supabase/migrations/0014_teachers.sql):
-// преподаватель читает и меняет только свои задания и карточки, администратор — все.
-import { getStudentsByIds, remove, save, unwrap } from '../admin/adminApi'
+// Запросы панели преподавателя. Права проверяет база (supabase/migrations/0014_teachers.sql, 0015_teacher_subjects.sql):
+// преподаватель читает и меняет только свои предметы, задания и карточки, администратор — все.
+import { getStudentsByIds, listSubjects, remove, save, unwrap } from '../admin/adminApi'
 import type { TaskDraft, TaskRow } from '../admin/TaskEditor'
 import { supabase } from '../lib/supabase'
 
@@ -23,8 +23,6 @@ interface Item {
 export type Deck = Item
 export type Assignment = Item & { due_on: string | null }
 
-export const gradeText = (grade: number | null) => (grade ? `${grade} класс` : 'Все классы')
-
 interface ListExtra {
   subject: string | null
   /** имя автора — только в списке администратора */
@@ -45,7 +43,12 @@ async function list<T extends Item>(table: 'assignments' | 'card_decks', counts:
   })
 }
 
-// ---------- Задания ----------
+// ---------- Предметы ----------
+
+/** администратору — предметы всех преподавателей; общие предметы остаются в админке */
+export const teacherSubjects = async (me: Me) => (await listSubjects(me.admin ? undefined : me.id)).filter((i) => i.subject.teacher_id)
+
+// ---------- Домашние задания ----------
 
 export type AssignmentRow = Assignment & ListExtra & { assignment_tasks: Count; assignment_results: Count }
 

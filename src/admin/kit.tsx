@@ -1,18 +1,71 @@
-// Небольшие элементы интерфейса админки и панели преподавателя: путь, поля, окно, загрузка файла.
+// Небольшие элементы интерфейса админки и панели преподавателя: ссылка назад, шаги, строки списка, поля, окно, загрузка файла.
 import { useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { uploadFile } from './adminApi'
 
-export function Crumbs({ items }: { items: { label: string; to?: string }[] }) {
+export function Back({ to, children }: { to: string; children: ReactNode }) {
   return (
-    <nav className="adm-crumbs">
-      {items.map((c, i) => (
-        <span key={i}>
-          {c.to ? <Link to={c.to}>{c.label}</Link> : c.label}
-          {i < items.length - 1 && ' / '}
+    <Link className="adm-back" to={to}>
+      ← {children}
+    </Link>
+  )
+}
+
+/** видят ли это ученики */
+export function Status({ published }: { published: boolean }) {
+  return <span className={`adm-chip ${published ? 'adm-chip--green' : ''}`}>{published ? 'Ученики видят' : 'Ученики не видят'}</span>
+}
+
+/** редкие настройки под одной строкой, чтобы не мешали главному */
+export function More({ title = 'Дополнительно', open, children }: { title?: string; open?: boolean; children: ReactNode }) {
+  return (
+    <details className="adm-more" open={open}>
+      <summary>{title}</summary>
+      <div className="adm-more__body">{children}</div>
+    </details>
+  )
+}
+
+/**
+ * Полоса «что дальше»: шаги до публикации, одна подсказка и одна кнопка.
+ * current — номер текущего шага; без steps — просто строка с кнопкой.
+ */
+export function NextStep({ steps, current = 0, children, action }: { steps?: string[]; current?: number; children: ReactNode; action?: ReactNode }) {
+  return (
+    <section className={`adm-next ${steps ? '' : 'adm-next--quiet'}`}>
+      {steps && (
+        <ol className="adm-steps">
+          {steps.map((s, i) => (
+            <li key={s} className={i < current ? 'done' : i === current ? 'on' : ''} aria-current={i === current ? 'step' : undefined}>
+              <i>{i < current ? '✓' : i + 1}</i>
+              {s}
+            </li>
+          ))}
+        </ol>
+      )}
+      <div className="adm-next__row">
+        <div className="adm-next__text">{children}</div>
+        {action}
+      </div>
+    </section>
+  )
+}
+
+/** строка списка: нажимается целиком */
+export function ItemRow({ to, title, note, side }: { to: string; title: string; note?: ReactNode; side?: ReactNode }) {
+  return (
+    <li className="adm-item">
+      <Link to={to} className="adm-item__link">
+        <span className="adm-item__main">
+          <b>{title}</b>
+          {note && <small>{note}</small>}
         </span>
-      ))}
-    </nav>
+        {side}
+        <span className="adm-item__go" aria-hidden="true">
+          ›
+        </span>
+      </Link>
+    </li>
   )
 }
 
@@ -31,12 +84,15 @@ export function Modal({
   onClose,
   children,
   footer,
+  onDelete,
   wide = false,
 }: {
   title: string
   onClose: () => void
   children: ReactNode
   footer?: ReactNode
+  /** кнопка «Удалить» в левом углу окна */
+  onDelete?: () => void
   wide?: boolean
 }) {
   return (
@@ -49,7 +105,16 @@ export function Modal({
           </button>
         </div>
         <div className="adm-modal__body">{children}</div>
-        {footer && <div className="adm-modal__foot">{footer}</div>}
+        {footer && (
+          <div className="adm-modal__foot">
+            {onDelete && (
+              <button className="adm-link adm-link--danger adm-modal__delete" onClick={onDelete}>
+                Удалить
+              </button>
+            )}
+            {footer}
+          </div>
+        )}
       </div>
     </div>
   )
