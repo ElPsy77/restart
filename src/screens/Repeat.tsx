@@ -36,7 +36,8 @@ export default function Repeat() {
       .select('lesson_id, correct, total, lessons(title, chapters(number, title, subjects(title)))')
       .eq('completed', true)
       .then(({ data }) => {
-        const rows = ((data ?? []) as unknown as Weak[]).filter((r) => r.total > 0 && r.correct / r.total < 0.8)
+        // lessons пустой, если преподаватель снял свой предмет с публикации
+        const rows = ((data ?? []) as unknown as Weak[]).filter((r) => r.lessons?.chapters?.subjects && r.total > 0 && r.correct / r.total < 0.8)
         setWeak(rows)
       })
     getThisWeekTest()

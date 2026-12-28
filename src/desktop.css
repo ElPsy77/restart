@@ -141,8 +141,8 @@
   }
   .banner__lessons {
     padding: 0 32px;
-    justify-content: flex-start;
-    gap: 22px;
+    justify-content: start;
+    column-gap: 22px;
   }
 
   /* ---------- Окна ---------- */

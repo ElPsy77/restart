@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { BottomSheet, Navbar, Oyu, TopStats } from '../components/ui'
+import { BottomSheet, Navbar, TopStats } from '../components/ui'
+import { Banner } from '../components/Banner'
 import ReportSheet from '../components/ReportSheet'
 import { PremiumLock } from '../components/PremiumLock'
 import { IconCheck, IconChevronRight, IconLock, IconTask } from '../components/icons'
@@ -9,12 +10,9 @@ import lessonBlue from '../assets/icons/lesson-blue.svg'
 import lessonYellow from '../assets/icons/lesson-yellow-active.svg'
 import playBlue from '../assets/icons/play-blue.svg'
 import playYellow from '../assets/icons/play-yellow.svg'
-import shadowEllipse from '../assets/img/shadow-ellipse.svg'
 import { useAuth } from '../lib/auth'
 import { useDesktop } from '../lib/useDesktop'
-import { useFitText } from '../lib/useFitText'
 import { getChapters, getProgress, getSubjects, hasIntro } from '../lib/api'
-import { CHARACTERS } from '../lib/characters'
 import { isPremium } from '../lib/premium'
 import { getTeacherFeed, type TeacherFeed } from '../lib/teacherTasks'
 import type { Chapter, Lesson, LessonProgress, Subject } from '../lib/types'
@@ -126,43 +124,35 @@ export default function Home() {
                 </span>
               </div>
               <hr className="chapter__line" />
-              <div className={`banner banner--${ch.color}`}>
-                <Oyu variant="white" />
-                <BannerSlogan text={ch.slogan} right={yellow} />
-                <div className={`banner__hero ${yellow ? 'banner__hero--left' : ''}`}>
-                  <img src={shadowEllipse} alt="" className="banner__shadow" />
-                  <img src={CHARACTERS[ch.character]} alt="" className="banner__img" />
-                </div>
-                <div className="banner__lessons">
-                  {ch.lessons.map((lesson, idx) => {
-                    const p = progress.get(lesson.id)
-                    const unlocked = isUnlocked(ch, idx)
-                    const current = unlocked && !p?.completed
-                    return (
-                      <button
-                        key={lesson.id}
-                        className={`lesson-btn ${unlocked ? '' : 'locked'} ${current ? 'current' : ''}`}
-                        disabled={!unlocked}
-                        onClick={() => openLesson(lesson)}
-                        aria-label={`Сабақ ${lesson.number}: ${lesson.title}`}
-                      >
-                        {current && hasIntro(lesson) && !p?.video_watched ? (
-                          <span className="lesson-btn__play">
-                            <img src={yellow ? playYellow : playBlue} alt="" />
-                          </span>
-                        ) : (
-                          <img src={yellow ? lessonYellow : lessonBlue} alt="" />
-                        )}
-                        {p?.completed && (
-                          <span className="lesson-btn__done">
-                            <IconCheck size={12} strokeWidth={3} />
-                          </span>
-                        )}
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
+              <Banner color={ch.color} character={ch.character} slogan={ch.slogan}>
+                {ch.lessons.map((lesson, idx) => {
+                  const p = progress.get(lesson.id)
+                  const unlocked = isUnlocked(ch, idx)
+                  const current = unlocked && !p?.completed
+                  return (
+                    <button
+                      key={lesson.id}
+                      className={`lesson-btn ${unlocked ? '' : 'locked'} ${current ? 'current' : ''}`}
+                      disabled={!unlocked}
+                      onClick={() => openLesson(lesson)}
+                      aria-label={`Сабақ ${lesson.number}: ${lesson.title}`}
+                    >
+                      {current && hasIntro(lesson) && !p?.video_watched ? (
+                        <span className="lesson-btn__play">
+                          <img src={yellow ? playYellow : playBlue} alt="" />
+                        </span>
+                      ) : (
+                        <img src={yellow ? lessonYellow : lessonBlue} alt="" />
+                      )}
+                      {p?.completed && (
+                        <span className="lesson-btn__done">
+                          <IconCheck size={12} strokeWidth={3} />
+                        </span>
+                      )}
+                    </button>
+                  )
+                })}
+              </Banner>
             </section>
           )
         })}
@@ -238,18 +228,5 @@ function TeacherBar({ feed, onOpen }: { feed: TeacherFeed; onOpen: () => void })
       </span>
       <IconChevronRight size={20} />
     </button>
-  )
-}
-
-// Слоган раздела: по слову на строку (на компьютере — в строку). Шрифт подстраивается под рамку,
-// чтобы длинный слоган или его перевод не уходил под кнопки уроков и за край баннера.
-function BannerSlogan({ text, right }: { text: string; right: boolean }) {
-  const ref = useFitText<HTMLDivElement>()
-  return (
-    <div ref={ref} className={`banner__slogan ${right ? 'banner__slogan--right' : ''}`}>
-      {text.split(' ').map((w, i) => (
-        <span key={i}>{w}</span>
-      ))}
-    </div>
   )
 }

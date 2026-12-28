@@ -1,18 +1,21 @@
-// Панель преподавателя: /teacher. Задания с вопросами и карточки для учеников.
+// Панель преподавателя: /teacher. Свои предметы с уроками, задания с вопросами и карточки для учеников.
 // Открывается преподавателям (таблица teachers, назначает администратор в /admin/teachers) и администраторам.
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, NavLink, Navigate, Route, Routes } from 'react-router-dom'
 import { isAdmin } from '../admin/adminApi'
+import Content from '../admin/pages/Content'
 import { Logo } from '../components/ui'
 import { useAuth } from '../lib/auth'
 import { isTeacher } from '../lib/teacherTasks'
 import { AssignmentPage, AssignmentsPage } from './Assignments'
 import { DeckPage, DecksPage } from './Decks'
+import { SubjectsPage } from './Subjects'
 import type { Me } from './teacherApi'
 import '../admin/admin.css'
 import './teacher.css'
 
 const SECTIONS = [
+  { to: '/teacher/subjects', label: 'Предметы' },
   { to: '/teacher/assignments', label: 'Задания' },
   { to: '/teacher/cards', label: 'Карточки' },
 ]
@@ -21,6 +24,7 @@ export default function TeacherApp() {
   const { session, loading } = useAuth()
   const [access, setAccess] = useState<{ me: Me | null } | null>(null)
   const uid = session?.user.id
+  const scope = useMemo(() => ({ base: '/teacher/subjects', teacherId: uid }), [uid])
 
   useEffect(() => {
     if (!uid) return
@@ -66,7 +70,8 @@ export default function TeacherApp() {
       </aside>
       <main className="adm-main">
         <Routes>
-          <Route index element={<Navigate to="/teacher/assignments" replace />} />
+          <Route index element={<Navigate to="/teacher/subjects" replace />} />
+          <Route path="subjects/*" element={<Content scope={scope} index={<SubjectsPage me={me} />} />} />
           <Route path="assignments" element={<AssignmentsPage me={me} />} />
           <Route path="assignments/:id" element={<AssignmentPage me={me} />} />
           <Route path="cards" element={<DecksPage me={me} />} />

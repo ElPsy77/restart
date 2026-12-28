@@ -61,6 +61,8 @@ export interface AdminSubject {
   icon: string
   sort: number
   premium?: boolean // открыт только с Premium
+  teacher_id?: string | null // чей предмет; null — общий, его ведёт администратор
+  published?: boolean // false — черновик преподавателя, ученики не видят
 }
 
 export interface AdminChapter {
@@ -125,8 +127,24 @@ export const getChapter = async (id: number): Promise<Required<AdminChapter>> =>
 export const saveChapter = (c: AdminChapter) => save('chapters', c)
 export const deleteChapter = (id: number) => remove('chapters', id)
 
-export const getLessons = async (chapterId: number): Promise<Required<AdminLesson>[]> =>
-  unwrap(await supabase.from('lessons').select('*').eq('chapter_id', chapterId).order('number'))
+/** урок в списке: tasks — сколько в нём заданий */
+export type LessonRow = Required<AdminLesson> & { tasks: { count: number }[] }
+export const getLessons = async (chapterId: number): Promise<LessonRow[]> =>
+  unwrap(await supabase.from('lessons').select('*, tasks(count)').eq('chapter_id', chapterId).order('number'))
+
+/** уроки предмета с числом заданий: что уже готово к публикации */
+export interface OutlineLesson {
+  chapter_id: number
+  number: number
+  title: string
+  tasks: number
+}
+export async function getOutline(subjectId: number): Promise<OutlineLesson[]> {
+  const rows = unwrap(
+    await supabase.from('chapters').select('id, lessons(number, title, tasks(count))').eq('subject_id', subjectId),
+  ) as { id: number; lessons: { number: number; title: string; tasks: { count: number }[] }[] }[]
+  return rows.flatMap((c) => c.lessons.map((l) => ({ chapter_id: c.id, number: l.number, title: l.title, tasks: l.tasks[0]?.count ?? 0 })))
+}
 export const getLesson = async (id: number): Promise<Required<AdminLesson>> =>
   unwrap(await supabase.from('lessons').select('*').eq('id', id).single())
 export const saveLesson = (l: AdminLesson) => save('lessons', l)
@@ -262,8 +280,12 @@ export function formatSize(bytes: number) {
   return `${Math.max(1, Math.round(bytes / 1024))} KB`
 }
 
+const MAX_FILE_MB = 50 // ограничение бакета content
+
 // загрузка в публичный бакет content; возвращает ссылку на файл
 export async function uploadFile(file: File, folder: string): Promise<{ url: string; size: string }> {
+  if (file.size > MAX_FILE_MB * 1024 * 1024)
+    throw new Error(`Файл больше ${MAX_FILE_MB} МБ.${file.type.startsWith('video/') ? ' Загрузите видео на YouTube и вставьте ссылку.' : ''}`)
   const ext = file.name.includes('.') ? file.name.split('.').pop()!.toLowerCase() : 'bin'
   const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`
   const { error } = await supabase.storage.from('content').upload(path, file, { contentType: file.type || undefined })

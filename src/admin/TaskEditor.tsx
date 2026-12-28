@@ -9,6 +9,15 @@ import type { Task, TaskType } from '../lib/types'
 export type TaskDraft = Pick<Task, 'sort' | 'type' | 'prompt' | 'question' | 'payload'> & { id?: number }
 export type TaskRow = TaskDraft & { id: number; answer: unknown }
 
+// Плитки выбора типа: что делает ученик и какой заголовок подставить в новое задание
+const TYPES: Record<TaskType, { hint: string; prompt: string; question: string }> = {
+  choice: { hint: 'Ученик выбирает один ответ из списка', prompt: 'Дұрыс жауапты таңда', question: 'Например, «Абай қай жылы туған?» или «5x + 10 = 25»' },
+  match: { hint: 'Ученик соединяет пары: слева и справа', prompt: 'Сәйкестендір', question: 'Пояснение к парам, если нужно' },
+  input: { hint: 'Ученик сам пишет ответ', prompt: 'Жауабын жаз', question: 'Например, «Абайдың неше қара сөзі бар?»' },
+  letters: { hint: 'Ученик собирает слово из букв', prompt: 'Сөзді құрастыр', question: 'Подсказка или перевод слова' },
+}
+const isDefaultPrompt = (p: string) => !p.trim() || Object.values(TYPES).some((t) => t.prompt === p.trim())
+
 // перемешивание (по возможности отличное от исходного порядка)
 function shuffle<T>(items: T[]): T[] {
   for (let attempt = 0; attempt < 6; attempt++) {
@@ -46,7 +55,7 @@ export function TaskEditor({
   const initialType = task?.type ?? 'choice'
   const ans = task?.answer
   const [type, setType] = useState<TaskType>(initialType)
-  const [prompt, setPrompt] = useState(task?.prompt ?? '')
+  const [prompt, setPrompt] = useState(task?.prompt ?? TYPES[initialType].prompt)
   const [question, setQuestion] = useState(task?.question ?? '')
   const [sort, setSort] = useState(task?.sort ?? nextSort)
   const [image, setImage] = useState(task?.payload.image ?? '')
@@ -60,6 +69,13 @@ export function TaskEditor({
   )
   const [word, setWord] = useState(initialType === 'letters' && typeof ans === 'string' ? ans : '')
   const { busy, error, setError, run } = useAsync()
+
+  function pickType(next: TaskType) {
+    setType(next)
+    setError('')
+    // свой заголовок не трогаем
+    if (isDefaultPrompt(prompt)) setPrompt(TYPES[next].prompt)
+  }
 
   // собираем payload и правильный ответ; строка — ошибка заполнения
   function build(): { payload: TaskDraft['payload']; answer: unknown } | string {
@@ -92,7 +108,10 @@ export function TaskEditor({
   async function submit() {
     const built = build()
     if (typeof built === 'string') return setError(built)
-    if (!prompt.trim()) return setError('Заполните текст задания')
+    if (!prompt.trim()) return setError('Заполните заголовок')
+    // одного заголовка «Дұрыс жауапты таңда» мало: ученик не поймёт, о чём спрашивают
+    if ((type === 'choice' || type === 'input') && isDefaultPrompt(prompt) && !question.trim() && !image.trim() && !audio.trim())
+      return setError('Напишите вопрос')
     const saved = await run(async () => {
       await onSave({ id: task?.id, sort, type, prompt: prompt.trim(), question: question.trim() || null, payload: built.payload }, built.answer)
       return true
@@ -114,24 +133,23 @@ export function TaskEditor({
         </>
       }
     >
-      <div className="adm-grid3">
-        <Field label="Тип">
-          <select value={type} onChange={(e) => setType(e.target.value as TaskType)}>
-            {Object.entries(TYPE_LABEL).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
-              </option>
-            ))}
-          </select>
+      <div className="adm-types" role="radiogroup" aria-label="Тип задания">
+        {(Object.keys(TYPE_LABEL) as TaskType[]).map((k) => (
+          <button key={k} type="button" role="radio" aria-checked={type === k} className={type === k ? 'on' : ''} onClick={() => pickType(k)}>
+            {TYPE_LABEL[k]}
+            <small>{TYPES[k].hint}</small>
+          </button>
+        ))}
+      </div>
+      <div className="adm-grid2 adm-grid2--sort">
+        <Field label="Заголовок" hint="Крупная надпись сверху, её можно изменить">
+          <input value={prompt} onChange={(e) => setPrompt(e.target.value)} />
         </Field>
         <Field label="Порядок">
           <input type="number" value={sort} onChange={(e) => setSort(Number(e.target.value))} />
         </Field>
       </div>
-      <Field label="Текст задания" hint="Крупный заголовок: «Теңдеуді шеш», «Сәйкестендір»">
-        <input value={prompt} onChange={(e) => setPrompt(e.target.value)} />
-      </Field>
-      <Field label="Вопрос (необязательно)" hint="Например, «5x + 10 = 25» или слово для перевода">
+      <Field label={type === 'choice' || type === 'input' ? 'Вопрос' : 'Вопрос (необязательно)'} hint={TYPES[type].question}>
         <input value={question} onChange={(e) => setQuestion(e.target.value)} />
       </Field>
 
@@ -205,7 +223,7 @@ export function TaskEditor({
       )}
 
       <Block title="Картинка и аудио (необязательно)">
-        <Field label="Картинка над вариантами">
+        <Field label="Картинка под заголовком">
           <div className="adm-inline">
             <input value={image} onChange={(e) => setImage(e.target.value)} placeholder="https://…" />
             <UploadButton folder={folder} accept="image/*" label="Загрузить" onUploaded={(url) => setImage(url)} />

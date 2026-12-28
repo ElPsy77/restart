@@ -133,8 +133,11 @@
   position: relative;
   margin-top: auto;
   padding: 0 33px;
-  display: flex;
+  /* в макете четыре урока в ряд; пятый и дальше переходят на следующую строку */
+  display: grid;
+  grid-template-columns: repeat(4, 64px);
   justify-content: space-between;
+  row-gap: 14px;
 }
 .lesson-btn {
   position: relative;

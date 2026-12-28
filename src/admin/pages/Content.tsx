@@ -1,5 +1,6 @@
-// Контент: предметы → разделы (тарау) → уроки → задания.
-import { useCallback, useEffect, useState } from 'react'
+// Контент: предметы → главы (тарау) → уроки → задания.
+// Те же страницы открывает панель преподавателя (/teacher/subjects) для своих предметов, см. ../content/scope.ts
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Link, Route, Routes, useNavigate, useParams } from 'react-router-dom'
 import {
   deleteChapter,
@@ -10,35 +11,41 @@ import {
   getChapters,
   getLesson,
   getLessons,
+  getOutline,
+  getStudentsByIds,
   getSubject,
   getSubjects,
   getTasks,
-  saveChapter,
   saveLesson,
   saveSubject,
   saveTask,
   type AdminChapter,
   type AdminLesson,
   type AdminSubject,
+  type OutlineLesson,
 } from '../adminApi'
+import { ChapterForm, SubjectForm } from '../content/forms'
+import { CASCADE, CHARACTERS, COLORS, ICONS } from '../content/labels'
+import { ADMIN_SCOPE, ScopeContext, uploadFolder, useScope, type ContentScope } from '../content/scope'
 import { Crumbs, Field, Modal, UploadButton } from '../kit'
 import { TaskEditor, type TaskRow } from '../TaskEditor'
 import { answerText, TYPE_LABEL, useAsync, useLoad } from '../utils'
+import { CHARACTERS as CHARACTER_IMG } from '../../lib/characters'
+import { hasIntro } from '../../lib/api'
 import type { Material } from '../../lib/types'
+import { isVideoFile, youtubeEmbed } from '../../lib/video'
 
-const CHARACTERS = { abai: 'Абай', ahmet: 'Ахмет', shoqan: 'Шоқан', myrzhakyp: 'Міржақып' } as const
-const COLORS = { blue: 'Синий', yellow: 'Жёлтый', green: 'Зелёный', purple: 'Фиолетовый' } as const
-const ICONS = { math: 'Математика', book: 'Книга', chemistry: 'Химия' } as const
-const CASCADE = 'Вместе с ним удалятся всё вложенное и прогресс учеников по этим урокам.'
-
-export default function Content() {
+// index — свой список предметов вместо админского
+export default function Content({ scope = ADMIN_SCOPE, index }: { scope?: ContentScope; index?: ReactNode }) {
   return (
-    <Routes>
-      <Route index element={<SubjectsView />} />
-      <Route path="s/:id" element={<SubjectView />} />
-      <Route path="c/:id" element={<ChapterView />} />
-      <Route path="l/:id" element={<LessonView />} />
-    </Routes>
+    <ScopeContext.Provider value={scope}>
+      <Routes>
+        <Route index element={index ?? <SubjectsView />} />
+        <Route path="s/:id" element={<SubjectView />} />
+        <Route path="c/:id" element={<ChapterView />} />
+        <Route path="l/:id" element={<LessonView />} />
+      </Routes>
+    </ScopeContext.Provider>
   )
 }
 
@@ -47,7 +54,18 @@ export default function Content() {
 function SubjectsView() {
   const { data: subjects, error, reload } = useLoad(getSubjects)
   const [edit, setEdit] = useState<AdminSubject | null>(null)
+  const [authors, setAuthors] = useState<Map<string, string>>(new Map())
   const act = useAsync()
+  const navigate = useNavigate()
+
+  // чьи это предметы: у общих автора нет
+  useEffect(() => {
+    const ids = subjects?.flatMap((s) => s.teacher_id ?? []) ?? []
+    if (ids.length === 0) return
+    getStudentsByIds(ids)
+      .then((people) => setAuthors(new Map([...people].map(([id, p]) => [id, `${p.name} ${p.surname}`.trim()]))))
+      .catch(() => {})
+  }, [subjects])
 
   return (
     <>
@@ -76,6 +94,8 @@ function SubjectsView() {
               <td>
                 <Link to={`s/${s.id}`}>{s.title}</Link>
                 {s.premium && <span className="adm-chip adm-chip--yellow adm-chip--inline">Premium</span>}
+                {s.published === false && <span className="adm-chip adm-chip--inline">Черновик</span>}
+                {s.teacher_id && <div className="adm-muted">Преподаватель: {authors.get(s.teacher_id) ?? '…'}</div>}
               </td>
               <td className="adm-muted">{s.slug}</td>
               <td className="adm-muted">{ICONS[s.icon as keyof typeof ICONS] ?? s.icon}</td>
@@ -97,65 +117,31 @@ function SubjectsView() {
         </tbody>
       </table>
       {subjects?.length === 0 && <p className="adm-muted">Предметов пока нет.</p>}
-      {edit && <SubjectForm value={edit} onClose={() => setEdit(null)} onSaved={() => (setEdit(null), reload())} />}
+      {edit && (
+        <SubjectForm
+          value={edit}
+          onClose={() => setEdit(null)}
+          onSaved={(id) => (edit.id ? (setEdit(null), reload()) : navigate(`/admin/content/s/${id}`))}
+        />
+      )}
     </>
   )
 }
 
-function SubjectForm({ value, onClose, onSaved }: { value: AdminSubject; onClose: () => void; onSaved: () => void }) {
-  const [s, setS] = useState(value)
-  const { busy, error, run } = useAsync()
-  const ok = s.title.trim() && /^[a-z0-9-]+$/.test(s.slug)
-  return (
-    <Modal
-      title={value.id ? 'Предмет' : 'Новый предмет'}
-      onClose={onClose}
-      footer={
-        <button className="adm-btn" disabled={!ok || busy} onClick={() => run(() => saveSubject({ ...s, title: s.title.trim() })).then((r) => r && onSaved())}>
-          Сохранить
-        </button>
-      }
-    >
-      <Field label="Название (как увидят ученики)">
-        <input value={s.title} onChange={(e) => setS({ ...s, title: e.target.value })} placeholder="Математика" />
-      </Field>
-      <Field label="Код" hint="Латиницей, без пробелов: math, english-7">
-        <input value={s.slug} onChange={(e) => setS({ ...s, slug: e.target.value.toLowerCase() })} placeholder="math" />
-      </Field>
-      <div className="adm-grid2">
-        <Field label="Значок">
-          <select value={s.icon} onChange={(e) => setS({ ...s, icon: e.target.value })}>
-            {Object.entries(ICONS).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field label="Порядок в списке">
-          <input type="number" value={s.sort} onChange={(e) => setS({ ...s, sort: Number(e.target.value) })} />
-        </Field>
-      </div>
-      <label className="adm-radio adm-check">
-        <input type="checkbox" checked={!!s.premium} onChange={(e) => setS({ ...s, premium: e.target.checked })} />
-        Только с Premium
-      </label>
-      <p className="adm-field__hint">Без Premium ученик видит предмет с замком и предложение купить Premium.</p>
-      {error && <p className="adm-error">{error}</p>}
-    </Modal>
-  )
-}
-
-/* ---------- Разделы предмета ---------- */
+/* ---------- Главы предмета ---------- */
 
 function SubjectView() {
   const id = Number(useParams().id)
   const loadSubject = useCallback(() => getSubject(id), [id])
   const loadChapters = useCallback(() => getChapters(id), [id])
-  const { data: subject } = useLoad(loadSubject)
+  const loadOutline = useCallback(() => getOutline(id), [id])
+  const { data: subject, error: subjectError, reload: reloadSubject } = useLoad(loadSubject)
   const { data: chapters, error, reload } = useLoad(loadChapters)
+  const { data: outline, reload: reloadOutline } = useLoad(loadOutline)
   const [edit, setEdit] = useState<AdminChapter | null>(null)
   const act = useAsync()
+  const navigate = useNavigate()
+  const { base } = useScope()
 
   const blank = (): AdminChapter => ({
     subject_id: id,
@@ -171,21 +157,31 @@ function SubjectView() {
 
   return (
     <>
-      <Crumbs items={[{ label: 'Предметы', to: '/admin/content' }, { label: subject?.title ?? '…' }]} />
+      <Crumbs items={[{ label: 'Предметы', to: base }, { label: subject?.title ?? '…' }]} />
       <div className="adm-row">
-        <h1 className="adm-title">{subject?.title ?? '…'}: разделы</h1>
-        <button className="adm-btn" onClick={() => setEdit(blank())}>
-          + Добавить раздел
+        <h1 className="adm-title">{subject?.title ?? '…'}: главы</h1>
+        <button className="adm-btn" disabled={!chapters} onClick={() => setEdit(blank())}>
+          + Добавить главу
         </button>
       </div>
-      {(error || act.error) && <p className="adm-error">{error || act.error}</p>}
+      {(subjectError || error || act.error) && <p className="adm-error">{subjectError || error || act.error}</p>}
+      {/* общие предметы публиковать не нужно: их видно, как только появится урок */}
+      {subject?.teacher_id && outline && (
+        <PublishPanel
+          published={subject.published}
+          lessons={outline}
+          busy={act.busy}
+          onChange={(published) => act.run(() => saveSubject({ ...subject, published })).then(reloadSubject)}
+        />
+      )}
       <table className="adm-table">
         <thead>
           <tr>
             <th>Тарау</th>
             <th>Название</th>
             <th>Класс</th>
-            <th>Баннер</th>
+            <th>Карточка</th>
+            <th>Уроков</th>
             <th />
           </tr>
         </thead>
@@ -196,13 +192,16 @@ function SubjectView() {
                 {c.number}, тақырып {c.topic_number}
               </td>
               <td>
-                <Link to={`/admin/content/c/${c.id}`}>{c.title}</Link>
+                <Link to={`${base}/c/${c.id}`}>{c.title}</Link>
                 <div className="adm-muted">{c.slogan}</div>
               </td>
               <td>{c.grade ? `${c.grade} класс` : 'все'}</td>
               <td>
-                <span className={`adm-chip adm-chip--${c.color}`}>{COLORS[c.color]}</span> {CHARACTERS[c.character]}
+                <span className={`adm-thumb banner--${c.color}`} title={`${CHARACTERS[c.character]}, ${COLORS[c.color].toLowerCase()}`}>
+                  <img src={CHARACTER_IMG[c.character]} alt={CHARACTERS[c.character]} />
+                </span>
               </td>
+              <td>{outline?.filter((l) => l.chapter_id === c.id).length ?? '…'}</td>
               <td className="adm-actions">
                 <button className="adm-link" onClick={() => setEdit(c)}>
                   Изменить
@@ -210,7 +209,11 @@ function SubjectView() {
                 <button
                   className="adm-link adm-link--danger"
                   onClick={() =>
-                    window.confirm(`Удалить раздел «${c.title}»? ${CASCADE}`) && act.run(() => deleteChapter(c.id)).then(reload)
+                    window.confirm(`Удалить главу «${c.title}»? ${CASCADE}`) &&
+                    act.run(() => deleteChapter(c.id)).then(() => {
+                      reload()
+                      reloadOutline()
+                    })
                   }
                 >
                   Удалить
@@ -220,79 +223,53 @@ function SubjectView() {
           ))}
         </tbody>
       </table>
-      {chapters?.length === 0 && <p className="adm-muted">Разделов пока нет — ученики увидят «Бұл пән бойынша сабақтар әзірге жоқ».</p>}
-      {edit && <ChapterForm value={edit} onClose={() => setEdit(null)} onSaved={() => (setEdit(null), reload())} />}
+      {chapters?.length === 0 && <p className="adm-muted">Глав пока нет. Глава — это карточка с персонажем и уроками на главной странице ученика.</p>}
+      {edit && (
+        <ChapterForm
+          value={edit}
+          onClose={() => setEdit(null)}
+          onSaved={(chapterId) => (edit.id ? (setEdit(null), reload()) : navigate(`${base}/c/${chapterId}`))}
+        />
+      )}
     </>
   )
 }
 
-function ChapterForm({ value, onClose, onSaved }: { value: AdminChapter; onClose: () => void; onSaved: () => void }) {
-  const [c, setC] = useState(value)
-  const { busy, error, run } = useAsync()
-  const set = (patch: Partial<AdminChapter>) => setC({ ...c, ...patch })
+// Предмет преподавателя: черновик или опубликован, и чего не хватает для публикации
+function PublishPanel({
+  published,
+  lessons,
+  busy,
+  onChange,
+}: {
+  published: boolean
+  lessons: OutlineLesson[]
+  busy: boolean
+  onChange: (published: boolean) => void
+}) {
+  const empty = lessons.filter((l) => l.tasks === 0)
+  const ready = lessons.length > empty.length
   return (
-    <Modal
-      title={value.id ? 'Раздел' : 'Новый раздел'}
-      onClose={onClose}
-      footer={
-        <button className="adm-btn" disabled={!c.title.trim() || busy} onClick={() => run(() => saveChapter(c)).then((r) => r && onSaved())}>
-          Сохранить
-        </button>
-      }
-    >
-      <Field label="Название">
-        <input value={c.title} onChange={(e) => set({ title: e.target.value })} placeholder="Теңдеулер" />
-      </Field>
-      <div className="adm-grid3">
-        <Field label="Тарау №">
-          <input type="number" value={c.number} onChange={(e) => set({ number: Number(e.target.value) })} />
-        </Field>
-        <Field label="Тақырып №">
-          <input type="number" value={c.topic_number} onChange={(e) => set({ topic_number: Number(e.target.value) })} />
-        </Field>
-        <Field label="Класс">
-          <select value={c.grade ?? ''} onChange={(e) => set({ grade: e.target.value ? Number(e.target.value) : null })}>
-            <option value="">Все классы</option>
-            {Array.from({ length: 11 }, (_, i) => i + 1).map((g) => (
-              <option key={g} value={g}>
-                {g} класс
-              </option>
-            ))}
-          </select>
-        </Field>
-      </div>
-      <Field label="Слоган на баннере">
-        <input value={c.slogan} onChange={(e) => set({ slogan: e.target.value })} />
-      </Field>
-      <div className="adm-grid3">
-        <Field label="Персонаж">
-          <select value={c.character} onChange={(e) => set({ character: e.target.value as AdminChapter['character'] })}>
-            {Object.entries(CHARACTERS).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field label="Цвет баннера">
-          <select value={c.color} onChange={(e) => set({ color: e.target.value as AdminChapter['color'] })}>
-            {Object.entries(COLORS).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field label="Порядок">
-          <input type="number" value={c.sort} onChange={(e) => set({ sort: Number(e.target.value) })} />
-        </Field>
-      </div>
-      {error && <p className="adm-error">{error}</p>}
-    </Modal>
+    <div className="adm-publish">
+      <span className={`adm-chip ${published ? 'adm-chip--green' : ''}`}>{published ? 'Опубликовано' : 'Черновик'}</span>
+      <p>
+        {published
+          ? 'Ученики видят предмет в списке предметов на главной. Новые главы и уроки появляются у них сразу.'
+          : ready
+            ? 'Ученики пока не видят предмет. После публикации он появится в списке предметов на главной.'
+            : 'Чтобы опубликовать предмет, добавьте главу, в ней урок и хотя бы одно задание.'}
+        {ready && empty.length > 0 && (
+          <span className="adm-warn"> Нет заданий: {empty.map((l) => `«${l.title}»`).join(', ')}. Ученик не сможет пройти дальше такого урока.</span>
+        )}
+      </p>
+      <button className={`adm-btn ${published ? 'adm-btn--ghost' : ''}`} disabled={busy || (!published && !ready)} onClick={() => onChange(!published)}>
+        {published ? 'Снять с публикации' : 'Опубликовать'}
+      </button>
+    </div>
   )
 }
 
-/* ---------- Уроки раздела ---------- */
+/* ---------- Уроки главы ---------- */
 
 function ChapterView() {
   const id = Number(useParams().id)
@@ -304,6 +281,7 @@ function ChapterView() {
   const [edit, setEdit] = useState<AdminLesson | null>(null)
   const act = useAsync()
   const navigate = useNavigate()
+  const { base, teacherId } = useScope()
 
   useEffect(() => {
     if (chapter) getSubject(chapter.subject_id).then((s) => setSubject(s.title))
@@ -313,8 +291,8 @@ function ChapterView() {
     <>
       <Crumbs
         items={[
-          { label: 'Предметы', to: '/admin/content' },
-          { label: subject, to: chapter ? `/admin/content/s/${chapter.subject_id}` : undefined },
+          { label: 'Предметы', to: base },
+          { label: subject, to: chapter ? `${base}/s/${chapter.subject_id}` : undefined },
           { label: chapter?.title ?? '…' },
         ]}
       />
@@ -337,7 +315,8 @@ function ChapterView() {
             <th>Название</th>
             <th>Видео</th>
             <th>Материалы</th>
-            <th>Тиын</th>
+            <th>Заданий</th>
+            {!teacherId && <th>Тиын</th>}
             <th />
           </tr>
         </thead>
@@ -346,13 +325,14 @@ function ChapterView() {
             <tr key={l.id}>
               <td>{l.number}</td>
               <td>
-                <Link to={`/admin/content/l/${l.id}`}>{l.title}</Link>
+                <Link to={`${base}/l/${l.id}`}>{l.title}</Link>
               </td>
               <td>{l.video_url ? 'есть' : <span className="adm-warn">нет</span>}</td>
               <td>{l.materials?.length ?? 0}</td>
-              <td>{l.reward}</td>
+              <td>{l.tasks[0]?.count || <span className="adm-warn">0</span>}</td>
+              {!teacherId && <td>{l.reward}</td>}
               <td className="adm-actions">
-                <button className="adm-link" onClick={() => navigate(`/admin/content/l/${l.id}`)}>
+                <button className="adm-link" onClick={() => navigate(`${base}/l/${l.id}`)}>
                   Открыть
                 </button>
                 <button
@@ -368,7 +348,7 @@ function ChapterView() {
           ))}
         </tbody>
       </table>
-      {lessons?.length === 0 && <p className="adm-muted">Уроков пока нет.</p>}
+      {lessons?.length === 0 && <p className="adm-muted">Уроков пока нет. Урок — это кружок на карточке: видео, а после него задания.</p>}
       {edit && (
         <Modal
           title="Новый урок"
@@ -377,7 +357,7 @@ function ChapterView() {
             <button
               className="adm-btn"
               disabled={!edit.title.trim() || act.busy}
-              onClick={() => act.run(() => saveLesson(edit)).then((r) => r && navigate(`/admin/content/l/${r.id}`))}
+              onClick={() => act.run(() => saveLesson(edit)).then((r) => r && navigate(`${base}/l/${r.id}`))}
             >
               Создать и открыть
             </button>
@@ -387,9 +367,11 @@ function ChapterView() {
             <Field label="Сабақ №">
               <input type="number" value={edit.number} onChange={(e) => setEdit({ ...edit, number: Number(e.target.value) })} />
             </Field>
-            <Field label="Тиын за урок">
-              <input type="number" value={edit.reward} onChange={(e) => setEdit({ ...edit, reward: Number(e.target.value) })} />
-            </Field>
+            {!teacherId && (
+              <Field label="Тиын за урок">
+                <input type="number" value={edit.reward} onChange={(e) => setEdit({ ...edit, reward: Number(e.target.value) })} />
+              </Field>
+            )}
           </div>
           <Field label="Название">
             <input value={edit.title} onChange={(e) => setEdit({ ...edit, title: e.target.value })} placeholder="Сызықтық теңдеулер" />
@@ -408,8 +390,10 @@ function LessonView() {
   const [trail, setTrail] = useState<{ subject?: { id: number; title: string }; chapter?: { id: number; title: string } }>({})
   const [tasks, setTasks] = useState<TaskRow[] | null>(null)
   const [edit, setEdit] = useState<TaskRow | 'new' | null>(null)
-  const [saved, setSaved] = useState(false)
+  const [saved, setSaved] = useState<'yes' | 'no' | null>(null) // 'no' — есть несохранённые правки
   const act = useAsync()
+  const scope = useScope()
+  const { base, teacherId } = scope
 
   const loadTasks = useCallback(() => {
     getTasks(id)
@@ -419,19 +403,22 @@ function LessonView() {
   }, [id])
 
   useEffect(() => {
-    getLesson(id).then(async (l) => {
-      setLesson(l)
-      const chapter = await getChapter(l.chapter_id)
-      const subject = await getSubject(chapter.subject_id)
-      setTrail({ chapter: { id: chapter.id, title: chapter.title }, subject: { id: subject.id!, title: subject.title } })
-    })
+    getLesson(id)
+      .then(async (l) => {
+        setLesson(l)
+        const chapter = await getChapter(l.chapter_id)
+        const subject = await getSubject(chapter.subject_id)
+        setTrail({ chapter: { id: chapter.id, title: chapter.title }, subject: { id: subject.id!, title: subject.title } })
+      })
+      .catch((e) => act.setError(e.message))
     loadTasks()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, loadTasks])
 
-  if (!lesson) return <p className="adm-muted">Загрузка…</p>
+  if (!lesson) return act.error ? <p className="adm-error">{act.error}</p> : <p className="adm-muted">Загрузка…</p>
   const set = (patch: Partial<AdminLesson>) => {
     setLesson({ ...lesson, ...patch })
-    setSaved(false)
+    setSaved('no')
   }
   const setMaterial = (i: number, patch: Partial<Material>) =>
     set({ materials: lesson.materials.map((m, j) => (j === i ? { ...m, ...patch } : m)) })
@@ -440,35 +427,45 @@ function LessonView() {
     <>
       <Crumbs
         items={[
-          { label: 'Предметы', to: '/admin/content' },
-          { label: trail.subject?.title ?? '…', to: trail.subject && `/admin/content/s/${trail.subject.id}` },
-          { label: trail.chapter?.title ?? '…', to: trail.chapter && `/admin/content/c/${trail.chapter.id}` },
+          { label: 'Предметы', to: base },
+          { label: trail.subject?.title ?? '…', to: trail.subject && `${base}/s/${trail.subject.id}` },
+          { label: trail.chapter?.title ?? '…', to: trail.chapter && `${base}/c/${trail.chapter.id}` },
           { label: lesson.title },
         ]}
       />
-      <h1 className="adm-title">
-        Сабақ {lesson.number}: {lesson.title}
-      </h1>
+      <div className="adm-row">
+        <h1 className="adm-title">
+          Сабақ {lesson.number}: {lesson.title}
+        </h1>
+        {teacherId && !!tasks?.length && (
+          <a className="adm-btn adm-btn--ghost" href={`/lesson/${id}${hasIntro(lesson) ? '/video' : ''}?preview`} target="_blank" rel="noopener">
+            Посмотреть как ученик
+          </a>
+        )}
+      </div>
       {act.error && <p className="adm-error">{act.error}</p>}
 
       <section className="adm-panel">
-        <div className="adm-grid3">
+        <div className={teacherId ? 'adm-grid2 adm-grid2--num' : 'adm-grid3'}>
           <Field label="Сабақ №">
             <input type="number" value={lesson.number} onChange={(e) => set({ number: Number(e.target.value) })} />
           </Field>
           <Field label="Название">
             <input value={lesson.title} onChange={(e) => set({ title: e.target.value })} />
           </Field>
-          <Field label="Тиын за урок">
-            <input type="number" value={lesson.reward} onChange={(e) => set({ reward: Number(e.target.value) })} />
-          </Field>
+          {!teacherId && (
+            <Field label="Тиын за урок">
+              <input type="number" value={lesson.reward} onChange={(e) => set({ reward: Number(e.target.value) })} />
+            </Field>
+          )}
         </div>
-        <Field label="Видео" hint="Ссылка на YouTube (youtube.com/watch?v=… или youtu.be/…) или на mp4-файл">
+        <Field label="Видео" hint="Ссылка на YouTube или свой mp4-файл до 50 МБ. Ученик сначала смотрит видео, потом делает задания.">
           <div className="adm-inline">
             <input value={lesson.video_url ?? ''} onChange={(e) => set({ video_url: e.target.value.trim() || null })} placeholder="https://youtu.be/…" />
-            <UploadButton folder="videos" accept="video/mp4" label="Загрузить mp4" onUploaded={(url) => set({ video_url: url })} />
+            <UploadButton folder={uploadFolder(scope, 'videos')} accept="video/mp4" label="Загрузить mp4" onUploaded={(url) => set({ video_url: url })} />
           </div>
         </Field>
+        {lesson.video_url && <VideoPreview url={lesson.video_url} />}
 
         <div className="adm-sub">Материалы (PDF и картинки под видео)</div>
         {lesson.materials.map((m, i) => (
@@ -486,7 +483,7 @@ function LessonView() {
           </div>
         ))}
         <UploadButton
-          folder="materials"
+          folder={uploadFolder(scope, 'materials')}
           accept="application/pdf,image/*"
           label="+ Загрузить материал"
           onUploaded={(url, file, size) =>
@@ -500,11 +497,12 @@ function LessonView() {
         />
 
         <div className="adm-row adm-row--end">
-          {saved && <span className="adm-ok">Сохранено</span>}
+          {saved === 'yes' && <span className="adm-ok">Сохранено</span>}
+          {saved === 'no' && <span className="adm-warn">Есть несохранённые изменения</span>}
           <button
             className="adm-btn"
             disabled={!lesson.title.trim() || act.busy}
-            onClick={() => act.run(() => saveLesson(lesson)).then((r) => r && setSaved(true))}
+            onClick={() => act.run(() => saveLesson(lesson)).then((r) => r && setSaved('yes'))}
           >
             Сохранить урок
           </button>
@@ -561,6 +559,7 @@ function LessonView() {
         <TaskEditor
           task={edit === 'new' ? null : edit}
           nextSort={(tasks?.reduce((m, t) => Math.max(m, t.sort), 0) ?? 0) + 1}
+          folder={uploadFolder(scope, 'tasks')}
           onSave={(task, answer) => saveTask({ ...task, lesson_id: id }, answer)}
           onClose={() => setEdit(null)}
           onSaved={() => {
@@ -571,4 +570,12 @@ function LessonView() {
       )}
     </>
   )
+}
+
+// Видео сразу после вставки ссылки: видно, что оно открывается
+function VideoPreview({ url }: { url: string }) {
+  const embed = youtubeEmbed(url)
+  if (embed) return <iframe className="adm-video" src={embed} title="Видео урока" allow="encrypted-media; picture-in-picture" allowFullScreen />
+  if (isVideoFile(url)) return <video className="adm-video" src={url} controls playsInline />
+  return <p className="adm-warn adm-video-warn">Не похоже на ссылку YouTube или mp4-файл: у учеников видео может не открыться.</p>
 }

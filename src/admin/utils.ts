@@ -3,9 +3,9 @@ import { useCallback, useEffect, useState } from 'react'
 import type { TaskType } from '../lib/types'
 
 export const TYPE_LABEL: Record<TaskType, string> = {
-  choice: 'Выбор ответа',
-  input: 'Ввод ответа',
-  match: 'Сопоставление',
+  choice: 'Вопрос с вариантами',
+  match: 'Соответствие',
+  input: 'Вопрос с ответом',
   letters: 'Собери слово',
 }
 
